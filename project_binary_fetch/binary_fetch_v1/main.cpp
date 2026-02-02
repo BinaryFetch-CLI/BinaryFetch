@@ -6,7 +6,7 @@
 #include <functional>     // Function objects and wrappers (std::function) 
 #include <sstream>        // String stream operations for parsing/conversion 
 #include <fstream>        // File stream operations (reading/writing files) 
-#include <string>         // Standard string class and methods ✍
+#include <string>         // Standard string class and methods 
 #include <regex>          // Regular expressions for pattern matching 
 #include <windows.h>      // Core Windows API functions (handles, processes) 
 #include <shlobj.h>       // Shell object functions (folder paths, UI) 
