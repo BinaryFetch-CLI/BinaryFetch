@@ -1,6 +1,6 @@
 #pragma once
 #include <windows.h>
-
+using namespace std;
 class CompactPerformance {
 public:
     int getCPUUsage();

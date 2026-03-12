@@ -3,7 +3,7 @@
 
 #include <string>
 #include <windows.h>
-
+using namespace std;
 class TimeInfo {
 private:
     SYSTEMTIME systemTime;
@@ -24,11 +24,11 @@ public:
     // Date components
     int getDay() const;
     int getWeekNumber() const;
-    std::string getDayName() const;
+    string getDayName() const;
     int getMonthNumber() const;
-    std::string getMonthName() const;
+    string getMonthName() const;
     int getYearNumber() const;
-    std::string getLeapYear() const;  // Returns "Yes" or "No"
+    string getLeapYear() const;  // Returns "Yes" or "No"
 
     // Refresh system time
     void refresh();
