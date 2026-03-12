@@ -5,8 +5,9 @@
 #include <comdef.h>
 #include <atlbase.h>
 #include <string>
+using namespace std;
 
-std::string get_audio_device_name(EDataFlow flow) {
+string get_audio_device_name(EDataFlow flow) {
     CoInitialize(NULL);
     CComPtr<IMMDeviceEnumerator> pEnum;
     pEnum.CoCreateInstance(__uuidof(MMDeviceEnumerator));
@@ -24,9 +25,9 @@ std::string get_audio_device_name(EDataFlow flow) {
     PropVariantInit(&varName);
     pProps->GetValue(PKEY_Device_FriendlyName, &varName);
 
-    // Convert wide string to std::string
-    std::wstring ws(varName.pwszVal);
-    std::string result(ws.begin(), ws.end());  // simple conversion
+    // Convert wide string to string
+    wstring ws(varName.pwszVal);
+    string result(ws.begin(), ws.end());  // simple conversion
 
     PropVariantClear(&varName);
     CoUninitialize();
@@ -34,18 +35,18 @@ std::string get_audio_device_name(EDataFlow flow) {
 }
 
 
-std::string CompactAudio::active_audio_output() {
+string CompactAudio::active_audio_output() {
     return get_audio_device_name(eRender);
 }
 
-std::string CompactAudio::active_audio_output_status() {
+string CompactAudio::active_audio_output_status() {
     return "Active"; // Currently only fetching default active device
 }
 
-std::string CompactAudio::active_audio_input() {
+string CompactAudio::active_audio_input() {
     return get_audio_device_name(eCapture);
 }
 
-std::string CompactAudio::active_audio_input_status() {
+string CompactAudio::active_audio_input_status() {
     return "Active"; // Currently only fetching default active device
 }

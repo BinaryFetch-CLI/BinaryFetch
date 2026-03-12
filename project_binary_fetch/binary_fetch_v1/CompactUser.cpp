@@ -16,15 +16,15 @@ string CompactUser::getUsername()
 	}else { return "Uknown User"; }
 }
 
-std::string CompactUser::getDomain() {
+string CompactUser::getDomain() {
     char computerName[MAX_COMPUTERNAME_LENGTH + 1];
     DWORD size = MAX_COMPUTERNAME_LENGTH + 1;
     if (GetComputerNameA(computerName, &size))
-        return std::string(computerName);
+        return string(computerName);
     return "UnknownDomain";
 }
 
-std::string CompactUser::isAdmin() {
+string CompactUser::isAdmin() {
     BOOL isAdmin = FALSE;
     HANDLE hToken = NULL;
     DWORD size = 0;

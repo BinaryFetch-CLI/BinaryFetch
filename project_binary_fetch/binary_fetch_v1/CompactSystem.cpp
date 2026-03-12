@@ -2,8 +2,8 @@
 #include <windows.h>
 #include <string>
 #include <iostream>
-
-std::string readRegistryValue(HKEY root, const std::string& subkey, const std::string& valueName) {
+using namespace std;
+string readRegistryValue(HKEY root, const string& subkey, const string& valueName) {
     HKEY hKey;
     if (RegOpenKeyExA(root, subkey.c_str(), 0, KEY_READ, &hKey) != ERROR_SUCCESS)
         return "Unknown";
@@ -20,26 +20,26 @@ std::string readRegistryValue(HKEY root, const std::string& subkey, const std::s
     RegCloseKey(hKey);
 
     if (type == REG_SZ || type == REG_EXPAND_SZ)
-        return std::string(value);
+        return string(value);
     else
         return "Unknown";
 }
 
-std::string CompactSystem::getBIOSInfo() {
+string CompactSystem::getBIOSInfo() {
     // Registry paths for BIOS
-    std::string biosVersion = readRegistryValue(
+    string biosVersion = readRegistryValue(
         HKEY_LOCAL_MACHINE,
         "HARDWARE\\DESCRIPTION\\System\\BIOS",
         "BIOSVersion"
     );
 
-    std::string biosVendor = readRegistryValue(
+    string biosVendor = readRegistryValue(
         HKEY_LOCAL_MACHINE,
         "HARDWARE\\DESCRIPTION\\System\\BIOS",
         "BIOSVendor"
     );
 
-    std::string biosDate = readRegistryValue(
+    string biosDate = readRegistryValue(
         HKEY_LOCAL_MACHINE,
         "HARDWARE\\DESCRIPTION\\System\\BIOS",
         "BIOSReleaseDate"
@@ -48,15 +48,15 @@ std::string CompactSystem::getBIOSInfo() {
     return biosVendor + " " + biosVersion + " (" + biosDate + ")";
 }
 
-std::string CompactSystem::getMotherboardInfo() {
+string CompactSystem::getMotherboardInfo() {
     // Registry paths for Motherboard (BaseBoard)
-    std::string boardProduct = readRegistryValue(
+    string boardProduct = readRegistryValue(
         HKEY_LOCAL_MACHINE,
         "HARDWARE\\DESCRIPTION\\System\\BIOS",
         "BaseBoardProduct"
     );
 
-    std::string boardManufacturer = readRegistryValue(
+    string boardManufacturer = readRegistryValue(
         HKEY_LOCAL_MACHINE,
         "HARDWARE\\DESCRIPTION\\System\\BIOS",
         "BaseBoardManufacturer"

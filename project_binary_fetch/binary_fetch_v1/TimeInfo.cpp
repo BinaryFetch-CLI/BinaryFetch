@@ -1,4 +1,5 @@
 #include "include\TimeInfo.h"
+using namespace std;
 
 // Constructor - gets current system time
 TimeInfo::TimeInfo() {
@@ -73,7 +74,7 @@ int TimeInfo::getWeekNumber() const {
 }
 
 // Get day name
-std::string TimeInfo::getDayName() const {
+string TimeInfo::getDayName() const {
     const char* days[] = { "Sunday", "Monday", "Tuesday", "Wednesday",
                           "Thursday", "Friday", "Saturday" };
     return days[systemTime.wDayOfWeek];
@@ -85,7 +86,7 @@ int TimeInfo::getMonthNumber() const {
 }
 
 // Get month name
-std::string TimeInfo::getMonthName() const {
+string TimeInfo::getMonthName() const {
     const char* months[] = { "", "January", "February", "March", "April",
                             "May", "June", "July", "August", "September",
                             "October", "November", "December" };
@@ -98,7 +99,7 @@ int TimeInfo::getYearNumber() const {
 }
 
 // Get leap year status
-std::string TimeInfo::getLeapYear() const {
+string TimeInfo::getLeapYear() const {
     return isLeapYear(systemTime.wYear) ? "Yes" : "No";
 }
 

@@ -9,11 +9,11 @@
 #include <cstring>
 #include <sstream>
 #include <iomanip>
-
+using namespace std;
 #pragma comment(lib, "pdh.lib")
 
 //---------------- Get CPU Name ------------------
-std::string CompactCPU::getCPUName()
+string CompactCPU::getCPUName()
 {
     int cpuInfo[4] = { -1 };
     char cpuBrand[0x40];
@@ -29,18 +29,18 @@ std::string CompactCPU::getCPUName()
         else if (i == 0x80000004) memcpy(cpuBrand + 32, cpuInfo, sizeof(cpuInfo));
     }
 
-    std::string name(cpuBrand);
+    string name(cpuBrand);
     name.erase(name.find_last_not_of(' ') + 1);
     return name;
 }
 
 //---------------- Get CPU Core Count ------------------
-std::string CompactCPU::getCPUCores()
+string CompactCPU::getCPUCores()
 {
     DWORD coreCount = 0;
     DWORD returnLength = 0;
     GetLogicalProcessorInformation(nullptr, &returnLength);
-    std::vector<uint8_t> buffer(returnLength);
+    vector<uint8_t> buffer(returnLength);
     PSYSTEM_LOGICAL_PROCESSOR_INFORMATION info =
         reinterpret_cast<PSYSTEM_LOGICAL_PROCESSOR_INFORMATION>(buffer.data());
 
@@ -50,13 +50,13 @@ std::string CompactCPU::getCPUCores()
         for (size_t i = 0; i < count; ++i)
             if (info[i].Relationship == RelationProcessorCore) coreCount++;
     }
-    return std::to_string(coreCount);
+    return to_string(coreCount);
 }
 
 //---------------- Get CPU Thread Count ------------------
-std::string CompactCPU::getCPUThreads()
+string CompactCPU::getCPUThreads()
 {
-    return std::to_string(GetActiveProcessorCount(ALL_PROCESSOR_GROUPS));
+    return to_string(GetActiveProcessorCount(ALL_PROCESSOR_GROUPS));
 }
 
 //---------------- Get CPU Clock Speed (GHz) ------------------
@@ -87,7 +87,7 @@ double CompactCPU::getUsagePercent()
     PdhOpenQuery(nullptr, 0, &query);
     PdhAddCounter(query, L"\\Processor(_Total)\\% Processor Time", 0, &counter);
     PdhCollectQueryData(query);
-    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    this_thread::sleep_for(chrono::milliseconds(500));
     PdhCollectQueryData(query);
     PdhGetFormattedCounterValue(counter, PDH_FMT_DOUBLE, nullptr, &counterVal);
     double usage = counterVal.doubleValue;

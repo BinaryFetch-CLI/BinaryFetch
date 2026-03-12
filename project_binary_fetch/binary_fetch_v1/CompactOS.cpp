@@ -3,12 +3,13 @@
 #include <iomanip>
 #include <Windows.h>
 #include <winternl.h>
+using namespace std;
 
 // Typedef for RtlGetVersion
 typedef LONG(WINAPI* RtlGetVersionPtr)(PRTL_OSVERSIONINFOEXW);
 
 //---------------- Get OS Name ------------------
-std::string CompactOS::getOSName()
+string CompactOS::getOSName()
 {
     RTL_OSVERSIONINFOEXW rovi = { 0 };
     rovi.dwOSVersionInfoSize = sizeof(rovi);
@@ -42,7 +43,7 @@ std::string CompactOS::getOSName()
 }
 
 //---------------- Get OS Build ------------------
-std::string CompactOS::getOSBuild()
+string CompactOS::getOSBuild()
 {
     RTL_OSVERSIONINFOEXW rovi = { 0 };
     rovi.dwOSVersionInfoSize = sizeof(rovi);
@@ -54,14 +55,14 @@ std::string CompactOS::getOSBuild()
         if (fx) fx(&rovi);
     }
 
-    std::ostringstream oss;
+    ostringstream oss;
     oss << rovi.dwMajorVersion << "." << rovi.dwMinorVersion
         << " (Build " << rovi.dwBuildNumber << ")";
     return oss.str();
 }
 
 //---------------- Get OS Uptime -----------------
-std::string CompactOS::getUptime()
+string CompactOS::getUptime()
 {
     ULONGLONG ms = GetTickCount64();
     ULONGLONG seconds = ms / 1000;
@@ -69,7 +70,7 @@ std::string CompactOS::getUptime()
     int hours = (int)((seconds % 86400) / 3600);
     int minutes = (int)((seconds % 3600) / 60);
 
-    std::ostringstream oss;
+    ostringstream oss;
     if (days > 0) oss << days << "d ";
     if (hours > 0) oss << hours << "h ";
     oss << minutes << "m";
@@ -77,7 +78,7 @@ std::string CompactOS::getUptime()
 }
 
 //---------------- Get System Architecture -------
-std::string CompactOS::getArchitecture()
+string CompactOS::getArchitecture()
 {
     SYSTEM_INFO si = { 0 };
     GetNativeSystemInfo(&si);
