@@ -3,15 +3,16 @@
 
 #include <string>
 #include <vector>
+using namespace std;
 
 // ----------------------------------------------------
 // GPU data structure
 struct gpu_data
 {
-    std::string gpu_name;
-    std::string gpu_memory;
-    std::string gpu_driver_version;
-    std::string gpu_vendor;
+    string gpu_name;
+    string gpu_memory;
+    string gpu_driver_version;
+    string gpu_vendor;
     float gpu_usage;
     float gpu_temperature;
     int gpu_core_count;
@@ -25,7 +26,7 @@ class GPUInfo
 {
 public:
     // Get all GPU information
-    static std::vector<gpu_data> get_all_gpu_info();
+    static vector<gpu_data> get_all_gpu_info();
 
     // Get GPU usage percentage
     static float get_gpu_usage();
