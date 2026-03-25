@@ -6,7 +6,7 @@ class CompactAudio {
 public:
     CompactAudio() = default;
 
-    // Audio Output (Speaker / Headphones)
+    // Audio Output (Speaker / Headphones/ virtual audio device)
     string active_audio_output();        // Returns device name
     string active_audio_output_status(); // Returns "(Active)" or "(Inactive)"
 
