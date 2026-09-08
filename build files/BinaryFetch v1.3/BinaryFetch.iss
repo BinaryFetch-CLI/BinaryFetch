@@ -189,7 +189,7 @@ begin
       'BinaryFetch v1.3 installed successfully.'#13#13 +
       'Open a NEW terminal and type:'#13 +
       'binaryfetch'#13#13 +
-      'If it still doesn''t work, sign out and back in (or restart).',
+      'If it still doesn't work, sign out and back in (or restart).',
       mbInformation,
       MB_OK
     );
