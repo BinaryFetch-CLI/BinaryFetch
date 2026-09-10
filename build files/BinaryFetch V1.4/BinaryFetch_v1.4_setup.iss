@@ -25,7 +25,7 @@ DefaultGroupName=BinaryFetch
 UninstallDisplayIcon={app}\BinaryFetch.exe
 
 LicenseFile=H:\programming\git_and_github\BinaryFetch\build files\Build-License\License.txt
-SetupIconFile=H:\programming\git\_and\_github\BinaryFetch\build files\Icon & Banners\BinaryFetch.ico
+SetupIconFile=H:\programming\git_and_github\BinaryFetch\build files\Icon & Banners\BinaryFetch.ico
 
 OutputDir=C:\Users\OBITO\Downloads
 OutputBaseFilename=BinaryFetch-v1.4-Setup
@@ -44,7 +44,7 @@ ArchitecturesInstallIn64BitMode=x64
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
-Source: "H:\programming\git\_and\_github\BinaryFetch\build\bin\Release\BinaryFetch.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "H:\programming\git_and_github\BinaryFetch\build\bin\Release\BinaryFetch.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\BinaryFetch"; Filename: "{app}\BinaryFetch.exe"
@@ -185,13 +185,16 @@ begin
     if NeedsAddPath() then
       AddAppPathToSystemPath();
 
-    MsgBox(
-      'BinaryFetch v1.4 installed successfully.'#13#13 +
-      'Open a NEW terminal and type:'#13 +
-      'binaryfetch'#13#13 +
-      'If it still doesn''t work, sign out and back in (or restart).',
-      mbInformation,
-      MB_OK
-    );
+    if not WizardSilent() then
+    begin
+      MsgBox(
+        'BinaryFetch v1.4 installed successfully.'#13#13 +
+        'Open a NEW terminal and type:'#13 +
+        'binaryfetch'#13#13 +
+        'If it still doesn''t work, sign out and back in (or restart).',
+        mbInformation,
+        MB_OK
+      );
+    end;
   end;
 end;
