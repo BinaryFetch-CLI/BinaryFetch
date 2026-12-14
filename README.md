@@ -2,8 +2,11 @@
 
 An advanced Windows system information fetcher written in C++ — featuring self-healing configuration, modular architecture, compact & detailed modes, and extreme customization.
 
-![alt](https://github.com/BinaryFetch-CLI/BinaryFetch-Assets/blob/main/banner-icons/BinaryFetch_banner3.png?raw=true)
+ ![alt](https://github.com/BinaryFetch-CLI/BinaryFetch-Assets/blob/main/banner-icons/BinaryFetch_banner3.png?raw=true)
+  ![Alt text](https://github.com/BinaryFetch-CLI/BinaryFetch-Assets/blob/main/banner-icons/BinaryFetch_gh3.png?raw=true) 
  ![Alt text](https://github.com/BinaryFetch-CLI/BinaryFetch-Assets/blob/main/banner-icons/BinaryFetch_Ascii_art_tutorial_2.png?raw=true) 
+
+ 
 <!--![Alt text](https://github.com/InterCentury/BinaryFetch/blob/main/Visual%20Instructions/Ascii_art_tutorial.png?raw=true) -->
 ## Quick Installation
 ```
