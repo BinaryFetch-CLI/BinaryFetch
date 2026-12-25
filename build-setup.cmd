@@ -12,10 +12,10 @@ if not exist "Icon & License\BinaryFetch.ico" (echo Missing: Icon ^& License\Bin
 call build.cmd nopause
 if errorlevel 1 goto :fail
 
-if not exist dist mkdir dist
+if not exist Build-Setup mkdir Build-Setup
 
 rem Portable zip
-powershell -NoProfile -Command "Compress-Archive -Force -Path 'build\bin\Release\BinaryFetch.exe','Icon & License\license.txt' -DestinationPath 'dist\BinaryFetch-%VER%-portable.zip'"
+powershell -NoProfile -Command "Compress-Archive -Force -Path 'build\bin\Release\BinaryFetch.exe','Icon & License\license.txt' -DestinationPath 'Build-Setup\BinaryFetch-%VER%-portable.zip'"
 if errorlevel 1 goto :fail
 
 rem Installer: use whatever Inno Setup this PC has, newest first
@@ -35,11 +35,11 @@ if not defined ISCC for %%i in (ISCC.exe) do set "ISCC=%%~$PATH:i"
 if not defined ISCC (echo Inno Setup not found. Get it from https://jrsoftware.org/isdl.php& goto :fail)
 echo Using "%ISCC%"
 
-"%ISCC%" /DAppVersion=%VER% "installer\BinaryFetch.iss"
+"%ISCC%" /DAppVersion=%VER% /O"%CD%\Build-Setup" "installer\BinaryFetch.iss"
 if errorlevel 1 goto :fail
 
 echo.
-echo Done. Files are in %CD%\dist
+echo Done. Files are in %CD%\Build-Setup
 pause
 exit /b 0
 
