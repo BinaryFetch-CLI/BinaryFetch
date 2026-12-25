@@ -19,7 +19,15 @@ if errorlevel 1 goto :fail
 
 echo.
 echo Built: %CD%\build\bin\Release\BinaryFetch.exe
-if /i not "%~1"=="nopause" pause
+rem build-setup.cmd passes "nopause": build only, don't run
+if /i "%~1"=="nopause" exit /b 0
+
+echo.
+echo Running BinaryFetch...
+echo.
+"%CD%\build\bin\Release\BinaryFetch.exe"
+echo.
+pause
 exit /b 0
 
 :fail
