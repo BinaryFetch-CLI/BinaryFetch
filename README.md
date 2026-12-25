@@ -144,7 +144,29 @@ Example:
 }
 ```
 
-> **Note:** Image, GIF and video rendering require a terminal with Sixel support, such as Windows Terminal 1.22 or newer.
+ **Note:** Image, GIF and video rendering require a terminal with Sixel support, such as Windows Terminal 1.22 or newer.
+> ## BinaryFetch Editor
+
+<p align="center">
+  <a href="https://github.com/BinaryFetch-CLI/BinaryFetch-Editor">
+    <img src="https://raw.githubusercontent.com/BinaryFetch-CLI/BinaryFetch-Editor/7f3b1bae8d7a9473c6376a5cf84d23f34d26cf3f8b70de7e83aaafd09bdc1467/BinaryFetch-icons/3-pencil.svg" alt="BinaryFetch Editor" width="120">
+  </a>
+</p>
+
+<p align="center">
+  <strong>Optional visual editor for BinaryFetch's config and ASCII art.</strong><br>
+  A separate Windows desktop project for <code>BinaryFetch_Config.jsonc</code> and <code>BinaryArt.txt</code>.
+</p>
+
+- **Optional by design** — BinaryFetch works without it. Use the editor only if you want a graphical way to edit the existing config system.
+- **Edits the same files** — reads and writes BinaryFetch's normal JSONC config and ASCII art file; no new format and no migration.
+- **Covers the common edits** — drag and drop media, toggle and reorder modules, adjust theme colors, and edit ASCII color prefixes with live preview.
+- **Safe saves** — only changed values are rewritten, comments are preserved, and a timestamped `.bak` backup is created before every save.
+  ![Alt text](https://github.com/BinaryFetch-CLI/BinaryFetch-Editor/blob/main/BinaryFetch-icons/BinaryFetch_editor.png?raw=true)
+
+<p align="center">
+  <a href="https://github.com/BinaryFetch-CLI/BinaryFetch-Editor"><strong>Open BinaryFetch Editor →</strong></a>
+</p>
 
 ## Simplified Updating
 
