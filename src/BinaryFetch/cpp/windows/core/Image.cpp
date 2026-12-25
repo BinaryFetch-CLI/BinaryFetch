@@ -19,9 +19,7 @@
 #endif
 #include <windows.h>
 
-// ============================================================
 // TerminalImage — public API (neutral, no protocol names)
-// ============================================================
 
 TerminalImage::TerminalImage()
     : rowSpan(0), colSpan(0),
@@ -43,9 +41,7 @@ int  TerminalImage::getCellHeightPx() const { return cellHeightPx; }
 void TerminalImage::setCellWidthPx(int px)  { cellWidthPx = px; }
 int  TerminalImage::getCellWidthPx() const  { return cellWidthPx; }
 
-// ============================================================
 // Windows pixel encoder — everything below is private to this file
-// ============================================================
 
 namespace {
 
@@ -269,9 +265,7 @@ bool findOpaqueBounds(const unsigned char* rgba, int w, int h,
 
 } // anonymous namespace
 
-// ============================================================
 // TerminalImage — private methods' backing implementation
-// ============================================================
 
 bool TerminalImage::load(const std::string& path, int sizePercent) {
     loaded = false;
@@ -353,7 +347,6 @@ bool TerminalImage::load(const std::string& path, int sizePercent) {
     // the queried/probed cell size, since it's the one value guaranteed to
     // be correct for this exact terminal/font/DPI combination.
     COORD cell = getTerminalCellSize();
-    bool ok;
     int effectiveCellW = (cellWidthPx > 0) ? cellWidthPx : cell.X;
     if (effectiveCellW <= 0) effectiveCellW = 8;    // paranoia
     colSpan = (encodeOpts.protocol == GraphicsProtocol::HalfBlock)
