@@ -2,10 +2,16 @@
 
 An advanced Windows system information fetcher written in C++ — featuring self-healing configuration, modular architecture, compact & detailed modes, and extreme customization.
 
-![alt](https://github.com/BinaryFetch-CLI/BinaryFetch/blob/984ddde6b5d583c74f146ba0a71fb131a9e91e29/Previews/00_main.png)
-![Alt text](https://github.com/BinaryFetch-CLI/BinaryFetch/blob/5c7beffcc4306b2e3d8ef5ddec5a64cd1549dae8/Previews/03_BinaryFetch_banner.png)
-![Alt text](https://github.com/InterCentury/BinaryFetch/blob/main/Visual%20Instructions/Ascii_art_tutorial.png?raw=true)
+ ![alt](https://github.com/BinaryFetch-CLI/BinaryFetch-Assets/blob/main/banner-icons/BinaryFetch_banner3.png?raw=true)
+  ![Alt text](https://github.com/BinaryFetch-CLI/BinaryFetch-Assets/blob/main/banner-icons/BinaryFetch_gh3.png?raw=true) 
+ ![Alt text](https://github.com/BinaryFetch-CLI/BinaryFetch-Assets/blob/main/banner-icons/BinaryFetch_Ascii_art_tutorial_2.png?raw=true) 
 
+ 
+<!--![Alt text](https://github.com/InterCentury/BinaryFetch/blob/main/Visual%20Instructions/Ascii_art_tutorial.png?raw=true) -->
+## Quick Installation
+```
+Winget Install Binaryfetch
+```
 ## User Customization (Only 2 Files)
 
 You can modify and customize them safely from `C:\Users\Public\BinaryFetch\`
@@ -15,9 +21,9 @@ You can modify and customize them safely from `C:\Users\Public\BinaryFetch\`
 | `BinaryArt.txt` | User ASCII art (fully editable, copy-paste-done) |
 | `BinaryFetch_Config.jsonc` | Module configuration & layout (legacy `.json` still supported) |
 
-BinaryFetch 1.6 supports both `.jsonc` and `.json` config files side by side. The `.jsonc` format is preferred going forward because it allows comments. If only a legacy `.json` exists, it is loaded as-is. If neither exists, BinaryFetch self-heals by extracting its embedded default config as `.jsonc`.
+BinaryFetch supports both `.jsonc` and `.json` config files side by side. The `.jsonc` format is preferred going forward because it allows comments. If only a legacy `.json` exists, it is loaded as-is. If neither exists, BinaryFetch self-heals by extracting its embedded default config as `.jsonc`.
 
-Important: BinaryFetch is receiving continuous updates, including architectural updates. Your old BinaryFetch config no longer works on v1.6. To make BinaryFetch 1.6 work properly, please delete this folder:
+Important: BinaryFetch is receiving continuous updates, including architectural updates. Your old BinaryFetch config no longer works on v1.8. To make BinaryFetch 1.8 work properly, please delete this folder:
 
 ```
 C:\Users\Public\BinaryFetch
@@ -51,9 +57,125 @@ No color (default white or the default text color of your terminal): ⣿⣿⣿�
 Output: Standard white text
 ```
 
-## New in BinaryFetch 1.6
+## Image, GIF and Video Rendering
 
-### 1. Fully Custom Color Selection from Config
+BinaryFetch adds image, GIF and video rendering beside your system information on Windows. The `art` section of the config controls four art types, and each has its own `enabled` setting.
+
+**Only one type is rendered at a time.** If more than one is enabled, BinaryFetch uses the following priority:
+
+```
+Video  >  Gif  >  Image  >  Ascii Art
+```
+
+For example, if `Video` is enabled, `Gif`, `Image` and `Ascii Art` are ignored.
+
+> **Warning**
+> Linux: image, GIF and video rendering are currently Windows-only. The Linux build supports ASCII art only. Linux support is planned for a future release.
+
+Features:
+
+- **Image rendering** — Display a static image beside your system information.
+- **Live GIF playback** — GIFs play live. Press `Ctrl + C` to exit.
+- **Native video playback** — Video is decoded with Windows Media Foundation, so no additional software is required. MP4 (H.264) is the recommended format. Audio is not played.
+- **Improved colour quality** — Images and video use ordered dithering with a finer colour palette, so gradients such as skin tones, skies and shadows render smoothly instead of showing visible banding.
+- **Transparent image support** — Transparent PNGs are cropped to their visible area, so padding is measured from the visible edge of the picture.
+- **Video stability fixes** — Resolved sheared or smeared frames and an intermittent green line at the edge of the picture.
+- **Video fade-in** — Video fades in from black once at launch. Looping does not repeat the fade.
+
+Example:
+
+```jsonc
+"art": {
+
+  // Note: as of v1.8, Linux does not support image / video / gif.
+
+  // Note: if you enable more than one of them (video, gif, image, ascii),
+  //       BinaryFetch renders only one, based on priority:
+  //       Video > Gif > Image > Ascii Art
+  "Ascii_Art": {
+    "enabled": true,
+    "padding_up": 0,
+    "padding_left": 0,
+    "padding_right": 0
+  },
+
+  // Windows paths need DOUBLE backslashes ("\\") because a single
+  // backslash is a JSON escape character. Forward slashes ("/") also work.
+  // This rule applies to Image, Gif and Video.
+  //   "G:/screenshot/sky.jpg"     -> valid
+  //   "G:\\screenshot\\sky.jpg"   -> valid
+  //   "G:\screenshot\sky.jpg"     -> invalid
+  "Image": {
+    "enabled": false,
+    "image_path": "G:\\screenshot\\hisky.jpg",
+    "image_size_percentage": 47,   // 100 = original size
+    "padding_up": 1,
+    "padding_left": 0,
+    "padding_right": 1
+  },
+
+  "Video": {
+    "enabled": false,
+    "video_path": "H:\\H_downloads\\test.mkv",
+    "flip_vertical": false,        // turn on if the video appears upside down
+    "fps": 60,                     // 1-60, never higher than the video's own frame rate
+    "image_size_percentage": 100,  // 100 = original size
+    "padding_up": 1,
+    "padding_left": 0,
+    "padding_right": 1,
+    "loop": true,
+    "cell_width_px": 0,            // 0 = auto-detect. Set only if the picture and
+    "cell_height_px": 0            // the info text do not line up in your terminal
+  },
+
+  "Gif": {
+    // Gif uses live rendering, press Ctrl + C to exit
+    "enabled": false,
+    "gif_path": "G:\\gif\\test.gif",
+    "image_size_percentage": 200,  // 100 = original size
+    "padding_up": 1,
+    "padding_left": 0,
+    "padding_right": 1,
+    "loop": true,
+    "viewer_mode": true,
+    "speed_multiplier": 1.0,
+    "max_frames": 0
+  }
+}
+```
+
+ **Note:** Image, GIF and video rendering require a terminal with Sixel support, such as Windows Terminal 1.22 or newer.
+> ## BinaryFetch Editor
+
+<p align="center">
+  <a href="https://github.com/BinaryFetch-CLI/BinaryFetch-Editor">
+    <img src="https://raw.githubusercontent.com/BinaryFetch-CLI/BinaryFetch-Editor/7f3b1bae8d7a9473c6376a5cf84d23f34d26cf3f8b70de7e83aaafd09bdc1467/BinaryFetch-icons/3-pencil.svg" alt="BinaryFetch Editor" width="120">
+  </a>
+</p>
+
+<p align="center">
+  <strong>Optional visual editor for BinaryFetch's config and ASCII art.</strong><br>
+  A separate Windows desktop project for <code>BinaryFetch_Config.jsonc</code> and <code>BinaryArt.txt</code>.
+</p>
+
+- **Optional by design** — BinaryFetch works without it. Use the editor only if you want a graphical way to edit the existing config system.
+- **Edits the same files** — reads and writes BinaryFetch's normal JSONC config and ASCII art file; no new format and no migration.
+- **Covers the common edits** — drag and drop media, toggle and reorder modules, adjust theme colors, and edit ASCII color prefixes with live preview.
+- **Safe saves** — only changed values are rewritten, comments are preserved, and a timestamped `.bak` backup is created before every save.
+  ![Alt text](https://github.com/BinaryFetch-CLI/BinaryFetch-Editor/blob/main/BinaryFetch-icons/BinaryFetch_editor.png?raw=true)
+
+<p align="center">
+  <a href="https://github.com/BinaryFetch-CLI/BinaryFetch-Editor"><strong>Open BinaryFetch Editor →</strong></a>
+</p>
+
+## Simplified Updating
+
+The installer now removes the previous `C:\Users\Public\BinaryFetch` folder automatically, so you no longer need to delete old files manually. This prevents conflicts with outdated configuration files. BinaryFetch recreates its default configuration and ASCII art on first run.
+
+> **Warning**
+> Your customised settings will be reset. Installing v1.8 deletes your existing `BinaryFetch_Config.jsonc` and `BinaryArt.txt`. Back them up before installing if you want to keep them.
+
+## Fully Custom Color Selection from Config
 
 Every color used by BinaryFetch now comes from the top-level `colors` object in the config. No color name is hardcoded in the application logic anymore. You can define any color name you want, with no limit.
 
@@ -102,9 +224,9 @@ How resolution works:
 - Invalid color values are skipped. In debug builds, a warning is printed for each invalid entry.
 - If the `colors` section is absent, BinaryFetch still runs. Every lookup degrades to plain white through a single hardcoded safety net.
 
-### 2. JSON and JSONC Config Support
+## JSON and JSONC Config Support
 
-BinaryFetch 1.6 supports two config extensions side by side:
+BinaryFetch supports two config extensions side by side:
 
 - `.jsonc` — preferred going forward, parsed with comments allowed.
 - `.json` — legacy, still parsed exactly as before. Comments are now allowed here too, but a comment-free file behaves identically either way, so nothing already deployed breaks.
@@ -120,43 +242,9 @@ So if you delete your `.json` later with no `.jsonc` present, BinaryFetch will r
 
 <img width="1081" height="834" alt="BinaryFetch_preview_xi" src="https://github.com/user-attachments/assets/01bf0393-ab1f-4b62-9986-12272e268b27" />
 
-### 3. Sixel Image Support for Windows Terminal
+## New Modern Default Theme — Bitsmooth Lite
 
-BinaryFetch 1.6 adds image support through the `art` section. This is intended for terminals that support Sixel graphics, such as Windows Terminal.
-
-Example:
-
-```jsonc
-"art": {
-  "Ascii_Art": {
-    "enabled": true,
-    "padding_up": 0,
-    "padding_left": 0,
-    "padding_right": 0
-  },
-  "Image": {
-    "enabled": false,
-// Windows paths need DOUBLE backslashes ("\\") because a single
-// backslash is a JSON escape character. Forward slashes ("/")
-// "G:/screenshot/sky.jpg"     -> valid
-// "G:\\screenshot\\sky.jpg"   -> valid
-// "G:\screenshot\sky.jpg"     -> invalid
-    "image_path": "G:\\screenshot\\hisky.jpg",
-    "image_size_percentage": 47,
-    "padding_up": 1,
-    "padding_left": 0,
-    "padding_right": 1
-  }
-}
-```
-
-
-
-You can toggle ASCII art and images independently. Padding is configurable on all sides.
-
-### 4. New Modern Default Theme — Bitsmooth Lite
-
-BinaryFetch 1.6 ships with a new default theme called Bitsmooth Lite. It is a softened, pastel version of the base palette, designed to be easier on the eyes during long terminal sessions.
+BinaryFetch ships with a new default theme called Bitsmooth Lite. It is a softened, pastel version of the base palette, designed to be easier on the eyes during long terminal sessions.
 
 The theme defines:
 
@@ -167,9 +255,9 @@ The theme defines:
 
 All values are truecolor hex codes or plain RGB. You can replace any of them with your own values. Because every module reads colors through the config manager, changing the theme is a config-only operation.
 
-### 5. Adjust Section and Element Order
+## Adjust Section and Element Order
 
-BinaryFetch 1.6 introduces full ordering control. You can adjust the order of each core module, both compact and detailed. Everything is under your control.
+BinaryFetch introduces full ordering control. You can adjust the order of each core module, both compact and detailed. Everything is under your control.
 
 The key is `section_order` at the top level of the config. It is an array of section names.
 
@@ -211,9 +299,7 @@ How to use it:
 - Non-string entries are silently skipped.
 - If the array is empty or missing, BinaryFetch won't show the section.
 
-
-
-### 6. UTF-8 Support and Emoji Control
+## UTF-8 Support and Emoji Control
 
 BinaryFetch now supports UTF-8 format. This means you can use emoji everywhere in labels, prefixes, and strings, unless your terminal does not support it.
 
@@ -232,7 +318,7 @@ There is a global `emoji` section:
   - `"text"` — appends U+FE0E, the text presentation selector, to eligible glyphs.
   - `"color"` — appends U+FE0F, the emoji presentation selector, to eligible glyphs.
 
-Note: the comment in the default config mentions `"mono"` for a guaranteed flat look, but the 1.6 validation only accepts `"auto"`, `"color"`, and `"text"`. Any other value falls back to `"auto"` and prints a warning in debug builds.
+Note: the comment in the default config mentions `"mono"` for a guaranteed flat look, but the validation only accepts `"auto"`, `"color"`, and `"text"`. Any other value falls back to `"auto"` and prints a warning in debug builds.
 
 Malformed or truncated UTF-8 sequences fall back to treating the single byte as-is, so a stray byte never corrupts or crashes the rest of the string.
 
@@ -322,10 +408,13 @@ Audio/Power:  OutputDevices/ InputDevices/ PowerStatus/ BatteryPercent/ Charging
 ```
 
 **Q: What about the Linux version of Binary Fetch?**
-**A:** It's under development.
+
+**A:** It's under development. Note that image, GIF and video rendering are currently Windows-only; the Linux build supports ASCII art only, with Linux rendering support planned for a future release.
 
 **Q: Does Binary Fetch share user data?**
+
 **A:** No. Binary Fetch does not collect or share any user data.
 
 **Q: Does Binary Fetch run in the background?**
+
 **A:** No. Binary Fetch is a CLI tool and only runs when the command is executed in the terminal.
