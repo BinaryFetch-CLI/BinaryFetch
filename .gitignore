@@ -59,6 +59,7 @@ binary_fetch/Release/
 # CMake build directory
 build/
 build-linux/
+Build-Setup/
 
 
 # Build output
