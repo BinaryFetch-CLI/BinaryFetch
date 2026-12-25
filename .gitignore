@@ -59,5 +59,22 @@ binary_fetch/Release/
 # CMake build directory
 build/
 build-linux/
+Build-Setup/
+
+
+# Build output
+build/
+dist/
+
+# Browser profile created by draw.io (holds cookies and login data)
+.drawio-chrome/
+
+# Visual Studio
+.vs/
+*.user
+
+# Needed to build: keep even if *.lib is ignored above
+!src/BinaryFetch/dependencies/Windows/NVAPI/nvapi-main/amd64/nvapi64.lib
+
 
 
