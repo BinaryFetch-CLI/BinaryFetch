@@ -362,12 +362,15 @@ private:
     }
 };
 
-#ifdef _WIN32
+#ifndef _WIN32
+#include "core/posix_console.h"
+#endif
 // Reads whatever is waiting in the console input queue WITHOUT ever blocking.
 // A console input handle becomes "ready" for any event (resize, focus, mouse),
 // not just key presses, and ReadFile() would then block until a real key
 // arrives. Reading the event records directly avoids that: non-character
 // events are discarded and 'out' simply stays empty.
+#ifdef _WIN32
 static bool drainConsoleInput(HANDLE hIn, std::string& out) {
     out.clear();
     DWORD avail = 0;
@@ -396,6 +399,7 @@ static bool drainConsoleInput(HANDLE hIn, std::string& out) {
     }
     return true;
 }
+#endif
 
 // Full-screen viewer: alternate screen (no scrollback), GIF pinned at the
 // top-left and always animating, info text scrollable beside it.
@@ -668,9 +672,7 @@ static void runVideoViewer(const std::string& captured, TerminalVideo& video,
     std::cout.flush();
     if (haveIn) SetConsoleMode(hIn, oldIn);
 }
-#endif
 
-#ifdef _WIN32
 // Rows between the top of the visible window and the cursor (-1 if unknown).
 static int rowsAboveCursorInViewport() {
     HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
@@ -678,7 +680,6 @@ static int rowsAboveCursorInViewport() {
     if (!GetConsoleScreenBufferInfo(h, &csbi)) return -1;
     return csbi.dwCursorPosition.Y - csbi.srWindow.Top;
 }
-#endif
 
 static EncodeOptions readEncodeOptions(const ConfigManager& config,
                                        const std::string& block,
