@@ -76,5 +76,20 @@ dist/
 # Needed to build: keep even if *.lib is ignored above
 !src/BinaryFetch/dependencies/Windows/NVAPI/nvapi-main/amd64/nvapi64.lib
 
+# Build folders
+build/
+build-linux/
+build-linux-release/
 
+# Release output
+Build-Setup/
+Build-Setup-Linux/
+Release-Files/
+
+# Stray packages outside those folders
+*.pkg.tar.zst
+*.deb
+*.rpm
+BinaryFetch-*.tar.gz
+BinaryFetch-*-portable.zip
 
