@@ -39,14 +39,10 @@ set(CORE AsciiArt config_management Image Gif Video)
 # Pick the source folder for this system
 if(WIN32)
     set(OS_DIR "${CPP}/windows")
-# The portable encoder is shared from the Windows folder
-    list(APPEND SOURCES "${CPP}/windows/core/PixelEncoders.cpp")
 elseif(UNIX AND NOT APPLE)
     set(OS_DIR "${CPP}/Linux")
     # Linux also has the built-in distro art
-    list(APPEND CORE linux_ascii_database)
-    # The portable encoder is shared from the Windows folder
-    list(APPEND SOURCES "${CPP}/windows/core/PixelEncoders.cpp")
+        list(APPEND CORE linux_ascii_database)
 else()
     # Stop early on systems that aren't supported yet
     message(FATAL_ERROR "BinaryFetch supports Windows and Linux only")
