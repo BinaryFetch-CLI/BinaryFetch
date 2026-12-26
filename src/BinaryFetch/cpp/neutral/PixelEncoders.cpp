@@ -230,16 +230,25 @@ static std::string base64(const unsigned char* d, size_t n) {
 static bool encodeKitty(const unsigned char* px, int w, int h,
                         const EncodeOptions&, std::string& out) {
     std::string b64 = base64(px, (size_t)w * h * 4);
+    // Double buffering: alternate between image IDs 1 and 2
+    static int id = 2;
+    id = 3 - id;
+    const int oldId = 3 - id;
+
     std::ostringstream s;
-    s << "\033_Ga=d,d=i,i=1,q=2\033\\";
+    s << "\033[?2026h";                     // hold screen updates
     const size_t CHUNK = 4096;
     for (size_t pos = 0; pos < b64.size(); pos += CHUNK) {
         bool first = (pos == 0);
         bool last  = (pos + CHUNK >= b64.size());
         s << "\033_G";
-        if (first) s << "a=T,f=32,s=" << w << ",v=" << h << ",i=1,q=2,C=1,";
+        if (first) s << "a=T,f=32,s=" << w << ",v=" << h << ",i=" << id << ",q=2,C=1,";
         s << "m=" << (last ? 0 : 1) << ';' << b64.substr(pos, CHUNK) << "\033\\";
     }
+    // Remove the old frame only after the new one is in place
+
+    s << "\033_Ga=d,d=I,i=" << oldId << ",q=2\033\\";
+    s << "\033[?2026l";                     // show the finished result
     out = s.str();
     return true;
 }
