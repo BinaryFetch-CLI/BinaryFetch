@@ -12,6 +12,11 @@
 #include <unistd.h>
 #include <iostream>
 using namespace std;
+#ifdef NDEBUG
+#define DEBUG_LOG while (false) cerr
+#else
+#define DEBUG_LOG cerr
+#endif
 
 //  NVML minimal runtime binding 
 // We declare just enough of the NVML ABI ourselves so this file compiles
@@ -71,7 +76,7 @@ static NvmlBinding& nvml() {
         }
 
         if (!binding.handle) {
-            cerr << "[PerformanceInfo] NVML not found (no NVIDIA driver installed) — "
+            DEBUG_LOG << "[PerformanceInfo] NVML not found (no NVIDIA driver installed) — "
                     "will try other GPU detection methods.\n";
             return binding;
         }
@@ -83,14 +88,14 @@ static NvmlBinding& nvml() {
         binding.getUtilization = (nvmlDeviceGetUtilizationRates_t)dlsym(binding.handle, "nvmlDeviceGetUtilizationRates");
 
         if (!binding.init || !binding.getCount || !binding.getHandle || !binding.getUtilization) {
-            cerr << "[PerformanceInfo] NVML loaded but missing expected symbols — driver version mismatch?\n";
+            DEBUG_LOG << "[PerformanceInfo] NVML loaded but missing expected symbols — driver version mismatch?\n";
             dlclose(binding.handle);
             binding.handle = nullptr;
             return binding;
         }
 
         if (binding.init() != 0) {
-            cerr << "[PerformanceInfo] NVML init failed — driver present but not functional.\n";
+            DEBUG_LOG << "[PerformanceInfo] NVML init failed — driver present but not functional.\n";
             dlclose(binding.handle);
             binding.handle = nullptr;
             return binding;
@@ -137,7 +142,7 @@ static float getGpuUsageViaNvml() {
 static float getGpuUsageViaSysfs() {
     DIR* dir = opendir("/sys/class/drm");
     if (!dir) {
-        cerr << "[PerformanceInfo] Could not open /sys/class/drm\n";
+        DEBUG_LOG << "[PerformanceInfo] Could not open /sys/class/drm\n";
         return -1.0f;
     }
 
@@ -195,7 +200,7 @@ string PerformanceInfo::format_uptime(unsigned long long totalMilliseconds) {
 string PerformanceInfo::get_system_uptime() {
     ifstream file("/proc/uptime");
     if (!file.is_open()) {
-        cerr << "[PerformanceInfo] ERROR: could not open /proc/uptime\n";
+        DEBUG_LOG << "[PerformanceInfo] ERROR: could not open /proc/uptime\n";
         return "Unknown";
     }
     double uptimeSeconds = 0.0;
@@ -224,7 +229,7 @@ static bool readCpuTicks(unsigned long long& idleTime, unsigned long long& total
 float PerformanceInfo::get_cpu_usage_percent() {
     unsigned long long idleTime = 0, totalTime = 0;
     if (!readCpuTicks(idleTime, totalTime)) {
-        cerr << "[PerformanceInfo] ERROR: could not read /proc/stat\n";
+        DEBUG_LOG << "[PerformanceInfo] ERROR: could not read /proc/stat\n";
         return -1.0f;
     }
 
@@ -256,7 +261,7 @@ float PerformanceInfo::get_cpu_usage_percent() {
 float PerformanceInfo::get_ram_usage_percent() {
     ifstream file("/proc/meminfo");
     if (!file.is_open()) {
-        cerr << "[PerformanceInfo] ERROR: could not open /proc/meminfo\n";
+        DEBUG_LOG << "[PerformanceInfo] ERROR: could not open /proc/meminfo\n";
         return -1.0f;
     }
 
@@ -289,7 +294,7 @@ float PerformanceInfo::get_ram_usage_percent() {
 float PerformanceInfo::get_disk_usage_percent() {
     struct statvfs stat;
     if (statvfs("/", &stat) != 0) {
-        cerr << "[PerformanceInfo] ERROR: statvfs(\"/\") failed\n";
+        DEBUG_LOG << "[PerformanceInfo] ERROR: statvfs(\"/\") failed\n";
         return -1.0f;
     }
 
@@ -313,7 +318,7 @@ float PerformanceInfo::get_gpu_usage_percent() {
     float sysfsResult = getGpuUsageViaSysfs();
     if (sysfsResult >= 0.0f) return sysfsResult;
 
-    cerr << "[PerformanceInfo] No GPU usage source available "
+    DEBUG_LOG << "[PerformanceInfo] No GPU usage source available "
             "(no NVIDIA driver via NVML, no amdgpu-style sysfs entry found).\n";
     return -1.0f;
 }
