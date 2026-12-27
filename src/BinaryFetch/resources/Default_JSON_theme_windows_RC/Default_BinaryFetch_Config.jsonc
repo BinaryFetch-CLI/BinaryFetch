@@ -90,7 +90,7 @@
     "style": "color"
   },
   "art": {
-    //Note:  till v1.8, Linux doesn't support image\video\gif   
+
     //Note: if you enable all three of them (gif,image,ascii) together
     //      it won't work, BinaryFetch will render them based on priority
     //      priority:  (Video > Gif > Image > Ascii Art)
