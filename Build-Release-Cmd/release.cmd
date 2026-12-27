@@ -229,7 +229,7 @@ SPEC
         n="BinaryFetch-$VER-linux-$CPU.tar.gz"
         block "Other distros (portable)" "wget $URL/$n" "tar -xzf $n" "./binaryfetch"
         if [ -f "$SRC/flake.nix" ]; then
-            block "NixOS" "nix --extra-experimental-features \"nix-command flakes\" profile install github:${REPO_URL#https://github.com/}/v$VER"
+            block "NixOS" "nix --extra-experimental-features \"nix-command flakes\" profile add \"git+$REPO_URL?ref=refs/tags/v$VER\""
         fi
         printf 'After installing with a package, run `binaryfetch`.\n'
     } > "$SRC/release-notes.md"
