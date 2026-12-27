@@ -1,6 +1,6 @@
 @echo off
 setlocal
-cd /d "%~dp0"
+cd /d "%~dp0.."
 set "VER=%~1"
 if not defined VER set /p "VER=Version (example 1.0.0): "
 if not defined VER goto :fail
@@ -25,6 +25,17 @@ findstr /r /c:"CONFIG_MODE *= *ConfigMode::Production" src\BinaryFetch\cpp\main.
 wsl -d %ARCH_DISTRO% -u root true >nul 2>nul || (echo Arch is missing. Run: wsl --install -d archlinux& goto :fail)
 wsl -d %UBUNTU_DISTRO% true >nul 2>nul || (echo Ubuntu is missing. Run: wsl --install -d Ubuntu-22.04& goto :fail)
 
+<nul set /p "=%VER%">Build-Release-Cmd\VERSION
+git add Build-Release-Cmd/VERSION || goto :fail
+git diff --cached --quiet && goto :nixcheck
+git commit -m "Release %VER%" || goto :fail
+git push || goto :fail
+
+:nixcheck
+echo === NixOS check ===
+wsl -d %UBUNTU_DISTRO% bash Build-Release-Cmd/nix-check.sh
+if errorlevel 1 goto :fail
+
 echo === Preparing Arch and Ubuntu tools ===
 wsl -d %ARCH_DISTRO% -u root bash -c "(command -v makepkg && command -v cmake && command -v g++) >/dev/null || pacman -Syu --noconfirm --needed base-devel cmake; id builder >/dev/null 2>&1 || useradd -m builder"
 if errorlevel 1 goto :fail
@@ -37,12 +48,12 @@ if exist build-logs rmdir /s /q build-logs
 mkdir build-logs || goto :fail
 
 echo === Windows ===
-powershell -NoProfile -Command "cmd /c 'build-setup.cmd %VER% < nul 2>&1' | Tee-Object -FilePath build-logs\windows.log; exit $LASTEXITCODE"
+powershell -NoProfile -Command "cmd /c 'Build-Release-Cmd\build-setup.cmd %VER% < nul 2>&1' | Tee-Object -FilePath build-logs\windows.log; exit $LASTEXITCODE"
 if errorlevel 1 goto :buildfail
 copy /y "Build-Setup\*%VER%*" Release-Files\ >nul || goto :buildfail
 if not exist "Release-Files\*.exe" (echo Windows installer was not created.& goto :buildfail)
 
-set "RUN=set -o pipefail; tr -d '\r' < release.cmd | sed '1,/^#BASH$/d' | bash -s -- %VER% %REPO_URL%"
+set "RUN=set -o pipefail; tr -d '\r' < Build-Release-Cmd/release.cmd | sed '1,/^#BASH$/d' | bash -s -- %VER% %REPO_URL%"
 
 rem Arch goes first, so the Ubuntu .tar.gz is the one kept
 echo === Arch ===

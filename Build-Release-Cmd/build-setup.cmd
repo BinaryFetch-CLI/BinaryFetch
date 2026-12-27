@@ -1,6 +1,6 @@
 @echo off
 setlocal
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
 set "VER=%~1"
 if not defined VER set /p "VER=Version (example 1.9.0): "
@@ -9,7 +9,7 @@ if not defined VER goto :fail
 if not exist "Icon & License\license.txt" (echo Missing: Icon ^& License\license.txt& goto :fail)
 if not exist "Icon & License\BinaryFetch.ico" (echo Missing: Icon ^& License\BinaryFetch.ico& goto :fail)
 
-call build.cmd nopause
+call Build-Release-Cmd\build.cmd nopause
 if errorlevel 1 goto :fail
 
 if not exist Build-Setup mkdir Build-Setup
