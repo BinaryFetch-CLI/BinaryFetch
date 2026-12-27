@@ -93,3 +93,5 @@ Release-Files/
 BinaryFetch-*.tar.gz
 BinaryFetch-*-portable.zip
 
+
+.drawio-chrome/
