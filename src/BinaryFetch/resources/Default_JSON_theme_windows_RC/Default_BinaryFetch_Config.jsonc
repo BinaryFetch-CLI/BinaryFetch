@@ -90,7 +90,7 @@
     "style": "color"
   },
   "art": {
-    //Note:  till v1.8, Linux doesn't support image\video\gif   
+
     //Note: if you enable all three of them (gif,image,ascii) together
     //      it won't work, BinaryFetch will render them based on priority
     //      priority:  (Video > Gif > Image > Ascii Art)
@@ -103,27 +103,38 @@
     // Windows paths need DOUBLE backslashes ("\\") because a single
     // backslash is a JSON escape character. Forward slashes ("/")
     // This rule applies for both Image & Gif
-    // "G:/screenshot/sky.jpg"     -> valid
-    // "G:\\screenshot\\sky.jpg"   -> valid
-    // "G:\screenshot\sky.jpg"     -> invalid
+
+
+    
+
+      // "protocol": "sixel" | "halfblock" | "kitty" | "iterm2"   (default: sixel)
+      //     sixel     = needs a Sixel terminal (Windows Terminal 1.22+, WezTerm)
+      //     kitty     = needs Kitty graphics support (linux, Warp; not Windows Terminal)
+      //     iterm2    = needs iTerm2 inline images (linux, Warp; not Windows Terminal)
+      //     halfblock = coloured text, works in any truecolor terminal
+      //     "sixel_mode" and "dither_percent" apply to sixel only.
+      
+      
     "Image": {
       "enabled": false,
+       // "G:/screenshot/sky.jpg"     -> valid
+       // "G:\\screenshot\\sky.jpg"   -> valid
+       // "G:\screenshot\sky.jpg"     -> invalid
       "image_path": "G:\\screenshot\\hisky.jpg",
       "image_size_percentage": 47,
       "padding_up": 1,
       "padding_left": 0,
       "padding_right": 1,
-      // "protocol": "sixel" | "halfblock" | "kitty" | "iterm2"   (default: sixel)
-      //     sixel     = needs a Sixel terminal (Windows Terminal 1.22+, WezTerm)
-      //     kitty     = needs Kitty graphics support (WezTerm, Warp; not Windows Terminal)
-      //     iterm2    = needs iTerm2 inline images (WezTerm, Warp; not Windows Terminal)
-      //     halfblock = coloured text, works in any truecolor terminal
-      //     "sixel_mode" and "dither_percent" apply to sixel only.
-      "protocol": "sixel",
+
+      "protocol": "sixel", // Change it if you're on linux
+
+
       // NEW: Sixel only. How the image is squeezed into 256 colours.
       // "dithered" = smooth gradients (photos)           (default for Image)
       // "legacy"   = nearest colour, flat and exact (logos, pixel art)
       "sixel_mode": "dithered",
+
+
       // NEW: Sixel + "dithered" only. Mixing strength, 0-100.
       // 100 = smoothest (faint grain), 0 = off (banding returns).
       // Lower it (e.g. 60) if the picture looks too grainy.
@@ -131,6 +142,11 @@
     },
     "Video": {
       "enabled": false,
+
+      // "G:/screenshot/sky.mp4"     -> valid
+      // "G:\\screenshot\\sky.mp4"   -> valid
+      // "G:\screenshot\sky.mp4"     -> invalid
+
       "video_path": "H:\\H_downloads\\test.mkv",
       "flip_vertical": false,
       "fps": 60,
@@ -143,8 +159,8 @@
       "cell_height_px": 0,
       // "protocol": "sixel" | "halfblock" | "kitty" | "iterm2"   (default: sixel)
       //     sixel     = needs a Sixel terminal (Windows Terminal 1.22+, WezTerm)
-      //     kitty     = needs Kitty graphics support (WezTerm, Warp; not Windows Terminal)
-      //     iterm2    = needs iTerm2 inline images (WezTerm, Warp; not Windows Terminal)
+      //     kitty     = needs Kitty graphics support (linux, Warp; not Windows Terminal)
+      //     iterm2    = needs iTerm2 inline images (linux, Warp; not Windows Terminal)
       //     halfblock = coloured text, works in any truecolor terminal
       //     "sixel_mode" and "dither_percent" apply to sixel only.
       "protocol": "sixel",
@@ -158,7 +174,13 @@
     "Gif": {
       // Gif uses Live render, use Ctrl + c to escape
       "enabled": false,
-      "gif_path": "G:\\gif\\test.gif",
+
+
+      // "G:/screenshot/sky.mp4"     -> valid
+      // "G:\\screenshot\\sky.mp4"   -> valid
+      // "G:\screenshot\sky.mp4"     -> invalid      
+      "gif_path": "G:\\gif\\test.gif", 
+
       "image_size_percentage": 200,
       "padding_up": 1,
       "padding_left": 0,
@@ -169,8 +191,8 @@
       "max_frames": 0,
       // "protocol": "sixel" | "halfblock" | "kitty" | "iterm2"   (default: sixel)
       //     sixel     = needs a Sixel terminal (Windows Terminal 1.22+, WezTerm)
-      //     kitty     = needs Kitty graphics support (WezTerm, Warp; not Windows Terminal)
-      //     iterm2    = needs iTerm2 inline images (WezTerm, Warp; not Windows Terminal)
+      //     kitty     = needs Kitty graphics support (linux, Warp; not Windows Terminal)
+      //     iterm2    = needs iTerm2 inline images (linux, Warp; not Windows Terminal)
       //     halfblock = coloured text, works in any truecolor terminal
       //     "sixel_mode" and "dither_percent" apply to sixel only.
       "protocol": "sixel",

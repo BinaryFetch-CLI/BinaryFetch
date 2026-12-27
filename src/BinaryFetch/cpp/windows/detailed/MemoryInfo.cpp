@@ -30,8 +30,15 @@ void MemoryInfo::fetchSystemMemory() {
 
 void MemoryInfo::fetchModulesInfo() {
     // Initialize COM
-    HRESULT hres = CoInitializeEx(0, COINIT_MULTITHREADED);
-    if (FAILED(hres)) return;
+        HRESULT hres = CoInitializeEx(0, COINIT_MULTITHREADED);
+    // RPC_E_CHANGED_MODE means COM is already running, which is fine
+    if (FAILED(hres) && hres != RPC_E_CHANGED_MODE) return;
+
+    // Close COM automatically, but only if this function opened it
+    struct ComGuard {
+        bool owns;
+        ~ComGuard() { if (owns) CoUninitialize(); }
+    } comGuard{ SUCCEEDED(hres) };
 
     hres = CoInitializeSecurity(
         NULL, -1, NULL, NULL,
@@ -39,10 +46,8 @@ void MemoryInfo::fetchModulesInfo() {
         RPC_C_IMP_LEVEL_IMPERSONATE,
         NULL, EOAC_NONE, NULL
     );
-    if (FAILED(hres)) {
-        CoUninitialize();
-        return;
-    }
+    // RPC_E_TOO_LATE means security was already set up, which is fine
+    if (FAILED(hres) && hres != RPC_E_TOO_LATE) return;
 
     IWbemLocator* pLoc = NULL;
     hres = CoCreateInstance(
