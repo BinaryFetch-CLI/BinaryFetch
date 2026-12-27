@@ -1,20 +1,33 @@
 # BinaryFetch-CLI based fully customizable system information tool
 
-An advanced Windows system information fetcher written in C++ — featuring self-healing configuration, modular architecture, compact & detailed modes, and extreme customization.
+A Windows and Linux system information utility written in C++, distinguished by modular sections, compact and detailed views, rich image/GIF/video visualization, a modern theme, and extensive user control.
 
  ![alt](https://github.com/BinaryFetch-CLI/BinaryFetch-Assets/blob/main/banner-icons/BinaryFetch_banner3.png?raw=true)
-  ![Alt text](https://github.com/BinaryFetch-CLI/BinaryFetch-Assets/blob/main/banner-icons/BinaryFetch_gh3.png?raw=true) 
- ![Alt text](https://github.com/BinaryFetch-CLI/BinaryFetch-Assets/blob/main/banner-icons/BinaryFetch_Ascii_art_tutorial_2.png?raw=true) 
+  ![Alt text](https://github.com/BinaryFetch-CLI/BinaryFetch-Assets/blob/main/banner-icons/BinaryFetch_gh3.png?raw=true)
+ ![Alt text](https://github.com/BinaryFetch-CLI/BinaryFetch-Assets/blob/main/banner-icons/BinaryFetch_Ascii_art_tutorial_2.png?raw=true)
 
  
 <!--![Alt text](https://github.com/InterCentury/BinaryFetch/blob/main/Visual%20Instructions/Ascii_art_tutorial.png?raw=true) -->
 ## Quick Installation
+
+### Windows
 ```
-Winget Install Binaryfetch
+winget install Binaryfetch
 ```
+
+### Linux
+Download the latest Linux release from the Releases page:
+
+```
+https://github.com/BinaryFetch-CLI/BinaryFetch/releases
+```
+
 ## User Customization (Only 2 Files)
 
-You can modify and customize them safely from `C:\Users\Public\BinaryFetch\`
+You can modify and customize them safely from:
+
+- **Windows:** `C:\Users\Public\BinaryFetch\`
+- **Linux:** `~/.config/binaryfetch/` — or `$XDG_CONFIG_HOME/binaryfetch/` when `XDG_CONFIG_HOME` is set
 
 | File | Purpose |
 | --- | --- |
@@ -25,8 +38,14 @@ BinaryFetch supports both `.jsonc` and `.json` config files side by side. The `.
 
 Important: BinaryFetch is receiving continuous updates, including architectural updates. Your old BinaryFetch config no longer works on v1.8. To make BinaryFetch 1.8 work properly, please delete this folder:
 
+**Windows:**
 ```
 C:\Users\Public\BinaryFetch
+```
+
+**Linux:**
+```
+~/.config/binaryfetch
 ```
 
 BinaryFetch will recreate a fresh default config on the next launch. Because BinaryFetch is receiving continuous feature and architecture updates, your current config may no longer work in future versions either.
@@ -59,7 +78,7 @@ Output: Standard white text
 
 ## Image, GIF and Video Rendering
 
-BinaryFetch adds image, GIF and video rendering beside your system information on Windows. The `art` section of the config controls four art types, and each has its own `enabled` setting.
+BinaryFetch adds image, GIF and video rendering beside your system information on **Windows and Linux**. The `art` section of the config controls four art types, and each has its own `enabled` setting.
 
 **Only one type is rendered at a time.** If more than one is enabled, BinaryFetch uses the following priority:
 
@@ -69,14 +88,11 @@ Video  >  Gif  >  Image  >  Ascii Art
 
 For example, if `Video` is enabled, `Gif`, `Image` and `Ascii Art` are ignored.
 
-> **Warning**
-> Linux: image, GIF and video rendering are currently Windows-only. The Linux build supports ASCII art only. Linux support is planned for a future release.
-
 Features:
 
 - **Image rendering** — Display a static image beside your system information.
 - **Live GIF playback** — GIFs play live. Press `Ctrl + C` to exit.
-- **Native video playback** — Video is decoded with Windows Media Foundation, so no additional software is required. MP4 (H.264) is the recommended format. Audio is not played.
+- **Native video playback** — Video is decoded natively on Windows and Linux, so no additional software is required. On Windows, decoding uses Windows Media Foundation. MP4 (H.264) is the recommended format. Audio is not played.
 - **Improved colour quality** — Images and video use ordered dithering with a finer colour palette, so gradients such as skin tones, skies and shadows render smoothly instead of showing visible banding.
 - **Transparent image support** — Transparent PNGs are cropped to their visible area, so padding is measured from the visible edge of the picture.
 - **Video stability fixes** — Resolved sheared or smeared frames and an intermittent green line at the edge of the picture.
@@ -85,66 +101,156 @@ Features:
 Example:
 
 ```jsonc
-"art": {
-
-  // Note: as of v1.8, Linux does not support image / video / gif.
-
-  // Note: if you enable more than one of them (video, gif, image, ascii),
-  //       BinaryFetch renders only one, based on priority:
-  //       Video > Gif > Image > Ascii Art
-  "Ascii_Art": {
-    "enabled": true,
-    "padding_up": 0,
-    "padding_left": 0,
-    "padding_right": 0
-  },
-
-  // Windows paths need DOUBLE backslashes ("\\") because a single
-  // backslash is a JSON escape character. Forward slashes ("/") also work.
-  // This rule applies to Image, Gif and Video.
-  //   "G:/screenshot/sky.jpg"     -> valid
-  //   "G:\\screenshot\\sky.jpg"   -> valid
-  //   "G:\screenshot\sky.jpg"     -> invalid
-  "Image": {
+  // Global emoji control. style: "auto"/"color"/"text", enabled:false hides them
+  "emoji": {
+    // NOTE: "text"/"color" are requests only — some glyphs (e.g. 🧿) have no
+    // font fallback and will still render in color. Use "mono" for a guaranteed flat look.
     "enabled": false,
-    "image_path": "G:\\screenshot\\hisky.jpg",
-    "image_size_percentage": 47,   // 100 = original size
-    "padding_up": 1,
-    "padding_left": 0,
-    "padding_right": 1
+    "style": "color"
   },
+  "art": {
+    //Note: if you enable all three of them (gif,image,ascii) together
+    //      it won't work, BinaryFetch will render them based on priority
+    //      priority:  (Video > Gif > Image > Ascii Art)
+    "Ascii_Art": {
+      "enabled": true,
+      "padding_up": 0,
+      "padding_left": 0,
+      "padding_right": 0
+    },
+    // Windows paths need DOUBLE backslashes ("\\") because a single
+    // backslash is a JSON escape character. Forward slashes ("/")
+    // This rule applies for both Image & Gif
 
-  "Video": {
-    "enabled": false,
-    "video_path": "H:\\H_downloads\\test.mkv",
-    "flip_vertical": false,        // turn on if the video appears upside down
-    "fps": 60,                     // 1-60, never higher than the video's own frame rate
-    "image_size_percentage": 100,  // 100 = original size
-    "padding_up": 1,
-    "padding_left": 0,
-    "padding_right": 1,
-    "loop": true,
-    "cell_width_px": 0,            // 0 = auto-detect. Set only if the picture and
-    "cell_height_px": 0            // the info text do not line up in your terminal
+
+    
+
+      // "protocol": "sixel" | "halfblock" | "kitty" | "iterm2"   (default: sixel)
+      //     sixel     = needs a Sixel terminal (Windows Terminal 1.22+, WezTerm)
+      //     kitty     = needs Kitty graphics support (linux, Warp; not Windows Terminal)
+      //     iterm2    = needs iTerm2 inline images (linux, Warp; not Windows Terminal)
+      //     halfblock = coloured text, works in any truecolor terminal
+      //     "sixel_mode" and "dither_percent" apply to sixel only.
+      
+      
+    "Image": {
+      "enabled": false,
+       // "G:/screenshot/sky.jpg"     -> valid
+       // "G:\\screenshot\\sky.jpg"   -> valid
+       // "G:\screenshot\sky.jpg"     -> invalid
+      "image_path": "G:\\screenshot\\hisky.jpg",
+      "image_size_percentage": 47,
+      "padding_up": 1,
+      "padding_left": 0,
+      "padding_right": 1,
+
+      "protocol": "sixel", // Change it if you're on linux according to your terminal.
+
+
+      // NEW: Sixel only. How the image is squeezed into 256 colours.
+      // "dithered" = smooth gradients (photos)           (default for Image)
+      // "legacy"   = nearest colour, flat and exact (logos, pixel art)
+      "sixel_mode": "dithered",
+
+
+      // NEW: Sixel + "dithered" only. Mixing strength, 0-100.
+      // 100 = smoothest (faint grain), 0 = off (banding returns).
+      // Lower it (e.g. 60) if the picture looks too grainy.
+      "dither_percent": 100
+    },
+    "Video": {
+      "enabled": false,
+
+      // "G:/screenshot/sky.mp4"     -> valid
+      // "G:\\screenshot\\sky.mp4"   -> valid
+      // "G:\screenshot\sky.mp4"     -> invalid
+
+      "video_path": "H:\\H_downloads\\test.mkv",
+      "flip_vertical": false,
+      "fps": 60,
+      "image_size_percentage": 100,
+      "padding_up": 1,
+      "padding_left": 0,
+      "padding_right": 1,
+      "loop": true,
+      "cell_width_px": 0,
+      "cell_height_px": 0,
+      // "protocol": "sixel" | "halfblock" | "kitty" | "iterm2"   (default: sixel)
+      //     sixel     = needs a Sixel terminal (Windows Terminal 1.22+, WezTerm)
+      //     kitty     = needs Kitty graphics support (linux, Warp; not Windows Terminal)
+      //     iterm2    = needs iTerm2 inline images (linux, Warp; not Windows Terminal)
+      //     halfblock = coloured text, works in any truecolor terminal
+      //     "sixel_mode" and "dither_percent" apply to sixel only.
+      
+      "protocol": "sixel", // Change it if you're on linux according to your terminal.
+
+
+      
+      // NEW: Sixel only. "dithered" | "legacy"          (default for Video: dithered)
+      "sixel_mode": "dithered",
+      // NEW: Sixel + "dithered" only. 0-100.            (default: 100)
+      // The dither pattern is fixed to screen position, so it
+      // does not shimmer between video frames.
+      "dither_percent": 100
+    },
+    "Gif": {
+      // Gif uses Live render, use Ctrl + c to escape
+      "enabled": false,
+
+
+      // "G:/screenshot/sky.mp4"     -> valid
+      // "G:\\screenshot\\sky.mp4"   -> valid
+      // "G:\screenshot\sky.mp4"     -> invalid      
+      "gif_path": "G:\\gif\\test.gif", 
+
+      "image_size_percentage": 200,
+      "padding_up": 1,
+      "padding_left": 0,
+      "padding_right": 1,
+      "loop": true,
+      "viewer_mode": true,
+      "speed_multiplier": 1.0,
+      "max_frames": 0,
+      // "protocol": "sixel" | "halfblock" | "kitty" | "iterm2"   (default: sixel)
+      //     sixel     = needs a Sixel terminal (Windows Terminal 1.22+, WezTerm)
+      //     kitty     = needs Kitty graphics support (linux, Warp; not Windows Terminal)
+      //     iterm2    = needs iTerm2 inline images (linux, Warp; not Windows Terminal)
+      //     halfblock = coloured text, works in any truecolor terminal
+      //     "sixel_mode" and "dither_percent" apply to sixel only.
+      
+      "protocol": "sixel",   // Change it if you're on linux according to your terminal.
+      
+      // NEW: Sixel only. "legacy" | "dithered"        (default for Gif: legacy)
+      // "legacy" keeps the original GIF look (flat colours).
+      "sixel_mode": "legacy",
+      // NEW: Sixel + "dithered" only. 0-100.          (default: 100)
+      // Ignored while sixel_mode is "legacy".
+      "dither_percent": 100
+    }
   },
-
-  "Gif": {
-    // Gif uses live rendering, press Ctrl + C to exit
-    "enabled": false,
-    "gif_path": "G:\\gif\\test.gif",
-    "image_size_percentage": 200,  // 100 = original size
-    "padding_up": 1,
-    "padding_left": 0,
-    "padding_right": 1,
-    "loop": true,
-    "viewer_mode": true,
-    "speed_multiplier": 1.0,
-    "max_frames": 0
-  }
-}
 ```
 
- **Note:** Image, GIF and video rendering require a terminal with Sixel support, such as Windows Terminal 1.22 or newer.
+ **Note:** Image, GIF and video rendering require a terminal with Sixel support on both Windows and Linux — for example, Windows Terminal 1.22 or newer on Windows, or a Sixel-capable terminal on Linux.
+> ## Config Schema
+```jsonc
+  // Config schema — read this once, it applies everywhere below.
+  //
+  // It might look big and messy at first glance, but it's actually
+  // fully predictable. Every sub-module (a field, or a sub-value
+  // inside a group) is built from exactly two parts:
+  //
+  //   1. label
+  //   2. value
+  //
+  // And each of those always follows the same shape:
+  //
+  //   label: { prefix, prefix_color, text, color, suffix, suffix_color }
+  //   value: { prefix, prefix_color, color, suffix, suffix_color }
+  //
+  // Some of these keys are left out where they have no use case —
+  // an omitted key just means empty/no effect, nothing breaks.
+```
+
 > ## BinaryFetch Editor
 
 <p align="center">
@@ -170,10 +276,12 @@ Example:
 
 ## Simplified Updating
 
-The installer now removes the previous `C:\Users\Public\BinaryFetch` folder automatically, so you no longer need to delete old files manually. This prevents conflicts with outdated configuration files. BinaryFetch recreates its default configuration and ASCII art on first run.
+On Windows, the installer now removes the previous `C:\Users\Public\BinaryFetch` folder automatically, so you no longer need to delete old files manually. This prevents conflicts with outdated configuration files. BinaryFetch recreates its default configuration and ASCII art on first run.
+
+On Linux, back up and remove `~/.config/binaryfetch` before installing a new release if your existing config is incompatible. BinaryFetch recreates its default configuration and ASCII art on first run.
 
 > **Warning**
-> Your customised settings will be reset. Installing v1.8 deletes your existing `BinaryFetch_Config.jsonc` and `BinaryArt.txt`. Back them up before installing if you want to keep them.
+> Your customised settings will be reset. Installing v1.8 deletes your existing `BinaryFetch_Config.jsonc` and `BinaryArt.txt` on Windows. On Linux, an incompatible config may also be reset. Back them up before installing if you want to keep them.
 
 ## Fully Custom Color Selection from Config
 
@@ -409,7 +517,7 @@ Audio/Power:  OutputDevices/ InputDevices/ PowerStatus/ BatteryPercent/ Charging
 
 **Q: What about the Linux version of Binary Fetch?**
 
-**A:** It's under development. Note that image, GIF and video rendering are currently Windows-only; the Linux build supports ASCII art only, with Linux rendering support planned for a future release.
+**A:** Linux versions are now in production. Windows and Linux releases are available from the Releases page. Both Windows and Linux support image, GIF and video rendering, subject to terminal Sixel support. Windows installs directly with `winget install Binaryfetch`; Linux builds are available as release downloads.
 
 **Q: Does Binary Fetch share user data?**
 
