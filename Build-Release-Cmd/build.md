@@ -22,8 +22,8 @@ For contributors, testers and maintainers.
 | `src/BinaryFetch/include/` | Headers |
 | `src/BinaryFetch/dependencies/` | NVAPI, stb_image, NVML |
 | `src/BinaryFetch/resources/` | Config files and Windows resources |
-| `build.cmd`, `build.sh` | Build and run |
-| `build-setup.cmd`, `build-setup.sh` | Make release packages |
+| `Build-Release-Cmd/build.cmd`, `build.sh` | Build and run |
+| `Build-Release-Cmd/build-setup.cmd`, `build-setup.sh` | Make release packages |
 | `installer/BinaryFetch.iss` | Windows installer script |
 | `Icon & License/` | Icon and license |
 
@@ -34,8 +34,8 @@ Install once:
 - Inno Setup, only for packaging: https://jrsoftware.org/isdl.php
 
 ```bat
-build.cmd            :: build and run
-build.cmd nopause    :: build only
+Build-Release-Cmd\build.cmd            :: build and run
+Build-Release-Cmd\build.cmd nopause    :: build only
 ```
 Output: `build\bin\Release\BinaryFetch.exe`
 
@@ -67,17 +67,17 @@ The entry point is currently `Linux_test_main.cpp`. It will later be merged into
 ```bash
 sudo apt install build-essential cmake                # Ubuntu, Debian
 sudo pacman -S --needed base-devel cmake              # Arch
-./build.sh            # build and run
-./build.sh nopause    # build only
+./Build-Release-Cmd/build.sh            # build and run
+./Build-Release-Cmd/build.sh nopause    # build only
 ```
 Output: `build-linux/bin/Release/BinaryFetch`
 
 ## 5. Package
 | System | Command | Creates in `Build-Setup/` |
 |---|---|---|
-| Windows | `build-setup.cmd 1.0.0` | Installer `.exe`, portable `.zip` |
-| Ubuntu, Debian | `./build-setup.sh 1.0.0` | `.tar.gz`, `.deb`, checksums |
-| Arch | `./build-setup.sh 1.0.0` | `.tar.gz`, `.pkg.tar.zst`, checksums |
+| Windows | `Build-Release-Cmd\build-setup.cmd 1.0.0` | Installer `.exe`, portable `.zip` |
+| Ubuntu, Debian | `./Build-Release-Cmd/build-setup.sh 1.0.0` | `.tar.gz`, `.deb`, checksums |
+| Arch | `./Build-Release-Cmd/build-setup.sh 1.0.0` | `.tar.gz`, `.pkg.tar.zst`, checksums |
 
 Run the Arch step as a normal user, not root. Build Linux releases on the oldest system you support, because newer builds may not start on older ones.
 
@@ -99,11 +99,11 @@ sudo apt update && sudo apt install build-essential cmake
 2. Delete old files in `Build-Setup\`.
 3. Windows packages:
    ```bat
-   build-setup.cmd 1.0.0
+   Build-Release-Cmd\build-setup.cmd 1.0.0
    ```
 4. Linux packages, from the same project folder:
    ```bat
-   wsl -d Ubuntu-22.04 bash ./build-setup.sh 1.0.0
+   wsl -d Ubuntu-22.04 bash ./Build-Release-Cmd/build-setup.sh 1.0.0
    ```
 5. Publish. Either open GitHub, **Releases**, **Draft a new release**, create tag `v1.0.0` and drag in the files, or use GitHub CLI (https://cli.github.com):
    ```bat
@@ -132,7 +132,7 @@ jobs:
       - shell: cmd
         run: |
           set "V=%GITHUB_REF_NAME:~1%"
-          call build-setup.cmd %V% < nul
+          call Build-Release-Cmd\build-setup.cmd %V% < nul
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -141,7 +141,7 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - run: bash ./build-setup.sh "${GITHUB_REF_NAME#v}"
+      - run: bash ./Build-Release-Cmd/build-setup.sh "${GITHUB_REF_NAME#v}"
       - uses: actions/upload-artifact@v4
         with:
           name: linux
@@ -181,7 +181,7 @@ The dependency folders must be committed to the repository for this to work.
 | CMake not found | Install it, or add the Visual Studio C++ workload |
 | Inno Setup not found | Install it and run again |
 | `$'\r': command not found` | The `.sh` file has Windows line endings (see below) |
-| `Permission denied` on Linux | `chmod +x build.sh build-setup.sh` |
+| `Permission denied` on Linux | `chmod +x Build-Release-Cmd/*.sh` |
 | Strange CMake errors | Delete the build folder and rebuild |
 | File not found only on Linux | Check capital letters in paths |
 

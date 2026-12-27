@@ -1,6 +1,6 @@
 @echo off
 setlocal
-cd /d "%~dp0"
+cd /d "%~dp0.."
 set "VER=%~1"
 if not defined VER set /p "VER=Version (example 1.0.0): "
 if not defined VER goto :fail
@@ -13,7 +13,7 @@ git fetch -q
 git branch -r --contains HEAD | findstr . >nul || (echo Push your commits first.& goto :fail)
 
 if exist Build-Setup-Linux rmdir /s /q Build-Setup-Linux
-set "RUN=tr -d '\r' < releaselinux.cmd | sed '1,/^#BASH$/d' | bash -s -- %VER%"
+set "RUN=tr -d '\r' < Build-Release-Cmd/releaselinux.cmd | sed '1,/^#BASH$/d' | bash -s -- %VER%"
 
 rem Arch is optional and goes first, so the Ubuntu .tar.gz is kept
 wsl -d archlinux true >nul 2>nul

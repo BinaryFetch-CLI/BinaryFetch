@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Builds, packages and publishes a BinaryFetch release from Linux.
-# Usage: ./release.sh [version]
+# Usage: ./Build-Release-Cmd/release.sh [version]
 set -euo pipefail
-cd "$(dirname "$(readlink -f "$0")")"
+cd "$(dirname "$(readlink -f "$0")")/.."
 SRC="$PWD"
 OUT="$SRC/Build-Setup-Linux"
 die()  { echo "Error: $*" >&2; exit 1; }
@@ -126,7 +126,7 @@ fi
 WIN=()
 if have cmd.exe && [[ "$SRC" == /mnt/* ]]; then
     echo "=== Windows ==="
-    if cmd.exe /c "build-setup.cmd $VER" </dev/null; then
+    if cmd.exe /c "Build-Release-Cmd\\build-setup.cmd $VER" </dev/null; then
         for f in "$SRC"/Build-Setup/*"$VER"*; do [ -f "$f" ] && WIN+=("$f"); done
     else
         echo "Windows build failed, skipping it."
