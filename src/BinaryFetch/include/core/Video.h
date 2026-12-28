@@ -33,11 +33,18 @@ public:
     bool load(const std::string& path, int sizePercent);
     bool nextFrame(std::string& outEncoded);   // false at end of video
     bool restart();                            // back to the start (looping)
+    bool refitIfZoomed();                      // Linux only
     void close();
 
 private:
     struct MFState;
-    bool openReader();
+    bool openReader(double startSec = 0.0);
+#ifndef _WIN32
+    int srcW = 0, srcH = 0, sizePct = 100;
+    int cellNowW = 0, cellNowH = 0;
+    int baseCellH = 0;              // cell height at launch
+    long long framesRead = 0;
+#endif
 
     int rowSpan, colSpan;
     int paddingUp, paddingLeft, paddingRight;
