@@ -69,7 +69,7 @@ if errorlevel 1 goto :buildfail
 copy /y "Build-Setup\*%VER%*" Release-Files\ >nul || goto :buildfail
 if not exist "Release-Files\*.exe" (echo Windows installer was not created.& goto :buildfail)
 
-set "LR=tr -d '\r' < Build-Release-Cmd/linux-release.sh | bash -s --"
+set "LR=tr -d '\r' < Build-Release-Cmd/release.cmd | sed '1,/^#BASH$/d' | bash -s --"
 set "RUN=set -o pipefail; %LR% build %VER% %VARIANT% Release-Files"
 
 rem Arch goes first, so the Ubuntu .tar.gz is the one kept
@@ -159,3 +159,240 @@ echo ============= ERRORS AND WARNINGS =============
 powershell -NoProfile -Command "foreach($k in 'error','warning'){ $p='\b'+$k+'( [A-Z]+\d+)?:|CMake '+$k; $m=@(Get-ChildItem build-logs\*.log | Select-String -Pattern $p | ForEach-Object { $_.Filename+': '+$_.Line.Trim() } | Select-Object -Unique); ('{0}S: {1}' -f $k.ToUpper(), $m.Count); $m | Select-Object -First 8 | ForEach-Object { '  '+$_ } }"
 echo Full logs are in the build-logs folder.
 exit /b 0
+
+#BASH
+# Linux side, run inside WSL or Linux. releaselinux.cmd and release.sh use this part too.
+# CMake option that switches the bundled FFmpeg on or off
+FFMPEG_OPTION=BINARYFETCH_BUNDLE_FFMPEG
+
+build() {
+    VER="$1"; VARIANT="${2,,}"; OUT="$3"
+    [[ "$VER" =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "Use numbers and dots only, e.g. 1.0.0"; exit 1; }
+    case "$VARIANT" in
+        normal|ffmpeg) VARIANTS=("$VARIANT") ;;
+        both)          VARIANTS=(normal ffmpeg) ;;
+        *) echo "Build type must be normal, ffmpeg or both"; exit 1 ;;
+    esac
+    command -v cmake >/dev/null || { echo "Install cmake and a compiler in this distro first."; exit 1; }
+
+    SRC="$PWD"
+    mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
+    TMP="$(mktemp -d)"          # build inside Linux: avoids Windows drive permission errors
+    trap 'rm -rf "$TMP"' EXIT
+    cp -r "$SRC/Icon & License/THIRD_PARTY_LICENSES" "$TMP/"
+    cp "$SRC/Icon & License/license.txt" "$TMP/license.txt"
+    CPU="$(uname -m)"
+
+    # Bundled FFmpeg: must be built before CMake configures
+    if [[ " ${VARIANTS[*]} " == *" ffmpeg "* ]]; then
+        bash "$SRC/Build-Release-Cmd/build-ffmpeg.sh"
+        FFVER="$(tr -d '[:space:]' < "$SRC/Build-Release-Cmd/FFMPEG_VERSION")"
+        cp "$SRC/build-linux/ffmpeg/ffmpeg-$FFVER.tar.xz" "$OUT/"
+    fi
+
+    for v in "${VARIANTS[@]}"; do package "$v"; done
+}
+
+# Builds one variant and makes every package this distro can make
+package() {
+    local v="$1" name=binaryfetch other=binaryfetch-ffmpeg title=BinaryFetch flag=OFF
+    if [ "$v" = ffmpeg ]; then name=binaryfetch-ffmpeg; other=binaryfetch; title=BinaryFetch-ffmpeg; flag=ON; fi
+    local W="$TMP/$v"; mkdir -p "$W"
+    echo "--- $name ---"
+
+    cmake -S "$SRC" -B "$W/build" -DCMAKE_BUILD_TYPE=Release "-D$FFMPEG_OPTION=$flag" 2>&1 | tee "$W/configure.log"
+    if grep -q "Manually-specified variables were not used" "$W/configure.log"; then
+        echo "error: CMakeLists.txt ignores $FFMPEG_OPTION, so both builds would be the same."
+        echo "error: fix FFMPEG_OPTION after the #BASH line in Build-Release-Cmd/release.cmd."
+        exit 1
+    fi
+    cmake --build "$W/build" --parallel "$(nproc)"
+    cp "$W/build/bin/Release/BinaryFetch" "$W/binaryfetch"
+    cp "$TMP/license.txt" "$W/"
+    cp -r "$TMP/THIRD_PARTY_LICENSES" "$W/"
+
+    tar -czf "$OUT/$title-$VER-linux-$CPU.tar.gz" -C "$W" binaryfetch license.txt THIRD_PARTY_LICENSES
+
+    if command -v dpkg-deb >/dev/null; then
+        local DEB DEPS="libc6, libstdc++6" G
+        DEB="$(dpkg --print-architecture)"
+        install -Dm755 "$W/binaryfetch" "$W/deb/usr/bin/binaryfetch"
+        install -Dm644 "$W/license.txt" "$W/deb/usr/share/doc/$name/copyright"
+        cp -r "$W/THIRD_PARTY_LICENSES" "$W/deb/usr/share/doc/$name/"
+        mkdir -p "$W/deb/DEBIAN"
+        if command -v objdump >/dev/null; then   # record the oldest glibc that can run it
+            G="$(objdump -T "$W/binaryfetch" | grep -o 'GLIBC_[0-9][0-9.]*' | sed 's/GLIBC_//' | sort -Vu | tail -1)"
+            [ -z "$G" ] || DEPS="libc6 (>= $G), libstdc++6"
+        fi
+        {
+            printf '%s\n' "Package: $name" "Version: $VER" "Architecture: $DEB" \
+                "Maintainer: BinaryFetch maintainers" "Depends: $DEPS" \
+                "Conflicts: $other" "Replaces: $other"
+            [ "$v" = ffmpeg ] || echo "Suggests: ffmpeg"
+            echo "Description: System information and hardware monitoring tool"
+        } > "$W/deb/DEBIAN/control"
+        dpkg-deb --root-owner-group --build "$W/deb" "$OUT/${name}_${VER}_$DEB.deb"
+    else
+        echo "Skipped .deb (dpkg-deb not found)"
+    fi
+
+    if command -v makepkg >/dev/null && [ "$(id -u)" -ne 0 ]; then
+        local OPT=""
+        [ "$v" = ffmpeg ] || OPT="optdepends=('ffmpeg: video support')"
+        mkdir "$W/arch"
+        cp -r "$W/binaryfetch" "$W/license.txt" "$W/THIRD_PARTY_LICENSES" "$W/arch/"
+        cat > "$W/arch/PKGBUILD" <<PKG
+pkgname=$name
+pkgver=$VER
+pkgrel=1
+pkgdesc="System information and hardware monitoring tool"
+arch=('$CPU')
+license=('custom')
+depends=('glibc' 'gcc-libs')
+$OPT
+conflicts=('$other')
+options=('!strip' '!debug')
+package() {
+    install -Dm755 "\$startdir/binaryfetch" "\$pkgdir/usr/bin/binaryfetch"
+    install -Dm644 "\$startdir/license.txt" "\$pkgdir/usr/share/licenses/$name/license.txt"
+    cp -r "\$startdir/THIRD_PARTY_LICENSES" "\$pkgdir/usr/share/licenses/$name/"
+}
+PKG
+        (cd "$W/arch" && PKGDEST="$OUT" PKGEXT=.pkg.tar.zst makepkg -f --nodeps)
+    else
+        echo "Skipped Arch package (needs makepkg and a normal user)"
+    fi
+
+    if command -v rpmbuild >/dev/null; then
+        cat > "$W/$name.spec" <<SPEC
+Name: $name
+Version: $VER
+Release: 1
+Summary: System information and hardware monitoring tool
+License: See license.txt
+Conflicts: $other
+%description
+System information and hardware monitoring tool.
+%install
+install -Dm755 $W/binaryfetch %{buildroot}/usr/bin/binaryfetch
+mkdir -p %{buildroot}/usr/share/doc/$name
+cp -r $W/THIRD_PARTY_LICENSES %{buildroot}/usr/share/doc/$name/
+%files
+/usr/bin/binaryfetch
+/usr/share/doc/$name
+SPEC
+        rpmbuild -bb "$W/$name.spec" --define "_topdir $W/rpm" \
+            --define "debug_package %{nil}" --define "__strip /bin/true"
+        cp "$W"/rpm/RPMS/*/*.rpm "$OUT/"
+    else
+        echo "Skipped .rpm (rpmbuild not found)"
+    fi
+}
+
+# Checksums for the new files, keeping lines for files already on the release
+sums() {
+    local out="$1" file="$2" work tmp
+    work="$(cd "$3" && pwd)"; tmp="$(mktemp)"
+    cd "$out"
+    rm -f "$file"
+    sha256sum -- * > "$tmp"
+    if [ -s "$work/old-sums.txt" ]; then
+        tr -d '\r' < "$work/old-sums.txt" | awk 'NR==FNR {seen[$2]=1; next} !($2 in seen)' "$tmp" - > "$tmp.old"
+        cat "$tmp.old" >> "$tmp"; rm -f "$tmp.old"
+    fi
+    cp "$tmp" "$file"; rm -f "$tmp"
+}
+
+block() { printf '### %s\n```bash\n' "$1"; shift; printf '%s\n' "$@"; printf '```\n\n'; }
+
+# First file name in $ASSETS matching a pattern (empty if none)
+find_asset() { grep -m1 -E "$1" <<<"$ASSETS" || true; }
+
+# Install commands for one variant, only for packages that exist
+linux_section() {
+    local name="$1" title="$2" v="${VER//./\\.}" deb zst rpm tgz erase=""
+    deb="$(find_asset "^${name}_${v}_.*\.deb$")"
+    zst="$(find_asset "^${name}-${v}-.*\.pkg\.tar\.zst$")"
+    rpm="$(find_asset "^${name}-${v}-.*\.rpm$")"
+    tgz="$(find_asset "^${title}-${v}-linux-.*\.tar\.gz$")"
+    [ -z "$deb" ] || block "Ubuntu, Debian, Mint" "wget $URL/$deb" "sudo apt install ./$deb"
+    # pacman -U on a web address wants a .sig file, so download first
+    [ -z "$zst" ] || block "Arch, CachyOS, Manjaro" "curl -LO $URL/$zst" "sudo pacman -U ./$zst"
+    # lets dnf swap one variant for the other
+    [ "$BOTH" = 0 ] || erase="--allowerasing "
+    [ -z "$rpm" ] || block "Fedora" "sudo dnf install $erase$URL/$rpm"
+    [ -z "$tgz" ] || block "Other distros (portable)" "wget $URL/$tgz" "tar -xzf $tgz" "./binaryfetch"
+}
+
+install_block() {
+    local exe normal ffmpeg v="${VER//./\\.}"
+    exe="$(find_asset '\.exe$')"
+    normal="$(find_asset "^(binaryfetch[-_]|BinaryFetch-)${v}[-_]")"
+    ffmpeg="$(find_asset "^(binaryfetch|BinaryFetch)-ffmpeg[-_]${v}[-_]")"
+    BOTH=0; [ -z "$normal" ] || [ -z "$ffmpeg" ] || BOTH=1
+
+    printf '<!-- install:start -->\n## Install\n\n'
+    [ -z "$exe" ] || printf '### Windows\nDownload and run `%s`.\n\n' "$exe"
+    [ "$BOTH" = 0 ] || printf 'Linux has two builds. Install one of them.\n\n'
+    if [ -n "$normal" ]; then
+        printf '## Linux: binaryfetch\n\nUses the FFmpeg installed on your system for video.\n\n'
+        linux_section binaryfetch BinaryFetch
+        if [ -f flake.nix ]; then
+            block "NixOS" "nix --extra-experimental-features \"nix-command flakes\" profile add \"git+$REPO_URL?ref=refs/tags/v$VER\""
+        fi
+    fi
+    if [ -n "$ffmpeg" ]; then
+        printf '## Linux: binaryfetch-ffmpeg\n\nFFmpeg is included.\n\n'
+        linux_section binaryfetch-ffmpeg BinaryFetch-ffmpeg
+    fi
+    printf 'After installing with a package, run `binaryfetch`.\n<!-- install:end -->\n'
+}
+
+# Swaps a marked block inside $1 with the file $3. Text outside the markers is kept.
+replace_block() {
+    awk -v s="<!-- $2:start -->" -v e="<!-- $2:end -->" -v f="$3" '
+        $0==s {while ((getline line < f) > 0) print line; skip=1}
+        !skip {print}
+        $0==e {skip=0}' "$1"
+}
+
+notes() {
+    VER="$1"; REPO_URL="$2"; local out="$3" work="$4" dest="$5" body
+    URL="$REPO_URL/releases/download/v$VER"
+    # Files being uploaded now, plus files already on the release
+    ASSETS="$( { ls "$out"; cat "$work/existing.txt" 2>/dev/null || true; } | tr -d '\r' | sort -u)"
+    install_block > "$work/install.md"
+    [ ! -s "$work/changes.md" ] || { echo '<!-- changes:start -->'; tr -d '\r' < "$work/changes.md"; echo; echo '<!-- changes:end -->'; } > "$work/changes.block"
+
+    body="$work/body.md"
+    if [ -s "$work/old.md" ]; then
+        tr -d '\r' < "$work/old.md" > "$body"
+        if grep -qx '<!-- install:start -->' "$body"; then
+            replace_block "$body" install "$work/install.md" > "$body.new"
+        else
+            { cat "$work/install.md"; echo; cat "$body"; } > "$body.new"
+        fi
+        mv "$body.new" "$body"
+        if [ -s "$work/preview.md" ]; then
+            if grep -qx '<!-- preview:start -->' "$body"; then
+                replace_block "$body" preview "$work/preview.md" > "$body.new"
+            else
+                { cat "$work/preview.md"; echo; cat "$body"; } > "$body.new"
+            fi
+            mv "$body.new" "$body"
+        fi
+        if [ -s "$work/changes.block" ] && grep -qx '<!-- changes:start -->' "$body"; then
+            replace_block "$body" changes "$work/changes.block" > "$body.new"; mv "$body.new" "$body"
+        fi
+    else
+        cat "$work/preview.md" "$work/install.md" "$work/changes.block" > "$body" 2>/dev/null || true
+    fi
+    cp "$body" "$dest"
+}
+
+main() {
+    set -euo pipefail
+    local cmd="$1"; shift
+    "$cmd" "$@"
+}
+main "$@"
