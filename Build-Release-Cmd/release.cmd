@@ -19,24 +19,29 @@ if not defined UBUNTU_DISTRO set "UBUNTU_DISTRO=Ubuntu-22.04"
 
 where gh >nul 2>nul || (echo Install GitHub CLI: winget install GitHub.cli& goto :fail)
 gh auth status >nul 2>nul || (echo Sign in first: gh auth login& goto :fail)
-git diff --quiet HEAD || (echo Commit and push your changes first.& goto :fail)
-git fetch -q
-git branch -r --contains HEAD | findstr . >nul || (echo Push your commits first.& goto :fail)
 
 rem Repository address comes from GitHub, so forks and renames work
 set "REPO_URL="
 for /f "delims=" %%u in ('gh repo view --json url -q .url') do set "REPO_URL=%%u"
 if not defined REPO_URL (echo Could not read the GitHub repository address.& goto :fail)
+rem The release tag needs a commit that GitHub already has. Nothing is committed or pushed here.
+git fetch -q
+set "SHA="
+for /f %%h in ('git rev-parse HEAD') do set "SHA=%%h"
+git branch -r --contains HEAD 2>nul | findstr . >nul && goto :shaok
+echo Note: your latest commit is not on GitHub, so the tag will use the last pushed one.
+set "SHA="
+for /f %%h in ('git merge-base HEAD "@{upstream}"') do set "SHA=%%h"
+if not defined SHA for /f %%h in ('git rev-parse origin/HEAD') do set "SHA=%%h"
+if not defined SHA (echo No pushed commit found for the release tag.& goto :fail)
+:shaok
+
 
 findstr /r /c:"CONFIG_MODE *= *ConfigMode::Production" src\BinaryFetch\cpp\main.cpp >nul || (echo Set CONFIG_MODE to Production in main.cpp first.& goto :fail)
 wsl -d %ARCH_DISTRO% -u root true >nul 2>nul || (echo Arch is missing. Run: wsl --install -d archlinux& goto :fail)
 wsl -d %UBUNTU_DISTRO% true >nul 2>nul || (echo Ubuntu is missing. Run: wsl --install -d Ubuntu-22.04& goto :fail)
 
 <nul set /p "=%VER%">Build-Release-Cmd\VERSION
-git add Build-Release-Cmd/VERSION || goto :fail
-git diff --cached --quiet && goto :nixcheck
-git commit -m "Release %VER%" || goto :fail
-git push || goto :fail
 
 :nixcheck
 echo === NixOS check ===
@@ -85,8 +90,6 @@ wsl -d %UBUNTU_DISTRO% bash -c "%LR% sums Release-Files SHA256SUMS.txt release-w
 if errorlevel 1 goto :fail
 
 rem ---- What's Changed and contributors, added under the install commands ----
-set "SHA="
-for /f %%h in ('git rev-parse HEAD') do set "SHA=%%h"
 set "PREV="
 for /f "delims=" %%t in ('gh release list --exclude-drafts --limit 30 --json tagName -q ".[].tagName"') do if not defined PREV if /i not "%%t"=="v%VER%" set "PREV=%%t"
 set "PREVARG="
@@ -116,6 +119,9 @@ echo ===============================================
 echo.
 choice /c PD /m "[P]ublish v%VER% to GitHub or [D]iscard"
 if errorlevel 2 goto :discard
+rem Upload notes with Linux line endings, so copied commands carry no hidden carriage return
+powershell -NoProfile -Command "$p=Join-Path $pwd 'release-notes.md'; [IO.File]::WriteAllText($p, [IO.File]::ReadAllText($p).Replace([string][char]13,''))"
+if errorlevel 1 goto :fail
 
 gh release view v%VER% >nul 2>nul
 if errorlevel 1 goto :create
@@ -163,7 +169,7 @@ exit /b 0
 #BASH
 # Linux side, run inside WSL or Linux. releaselinux.cmd and release.sh use this part too.
 # CMake option that switches the bundled FFmpeg on or off
-FFMPEG_OPTION=BINARYFETCH_BUNDLE_FFMPEG
+FFMPEG_OPTION=BF_BUNDLE_FFMPEG
 
 build() {
     VER="$1"; VARIANT="${2,,}"; OUT="$3"
@@ -179,7 +185,6 @@ build() {
     mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
     TMP="$(mktemp -d)"          # build inside Linux: avoids Windows drive permission errors
     trap 'rm -rf "$TMP"' EXIT
-    cp -r "$SRC/Icon & License/THIRD_PARTY_LICENSES" "$TMP/"
     cp "$SRC/Icon & License/license.txt" "$TMP/license.txt"
     CPU="$(uname -m)"
 
@@ -189,6 +194,7 @@ build() {
         FFVER="$(tr -d '[:space:]' < "$SRC/Build-Release-Cmd/FFMPEG_VERSION")"
         cp "$SRC/build-linux/ffmpeg/ffmpeg-$FFVER.tar.xz" "$OUT/"
     fi
+    cp -r "$SRC/Icon & License/THIRD_PARTY_LICENSES" "$TMP/"
 
     for v in "${VARIANTS[@]}"; do package "$v"; done
 }
@@ -210,6 +216,7 @@ package() {
     cp "$W/build/bin/Release/BinaryFetch" "$W/binaryfetch"
     cp "$TMP/license.txt" "$W/"
     cp -r "$TMP/THIRD_PARTY_LICENSES" "$W/"
+    [ "$v" = ffmpeg ] || rm -rf "$W/THIRD_PARTY_LICENSES/FFmpeg"   # not shipped in this build
 
     tar -czf "$OUT/$title-$VER-linux-$CPU.tar.gz" -C "$W" binaryfetch license.txt THIRD_PARTY_LICENSES
 
