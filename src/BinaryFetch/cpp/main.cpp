@@ -588,6 +588,19 @@ static void runVideoViewer(const std::string& captured, TerminalVideo& video,
     ULONGLONG nextTick = GetTickCount64();
 
     while (!quit) {
+#ifndef _WIN32
+        if (video.refitIfZoomed()) {
+            gapWidth = padLeft + video.getColSpan() + video.getPaddingRight();
+            current.clear();
+            haveFrame = false;
+            playing = true;
+            dirty = true;
+            nextTick = GetTickCount64();
+            if (config.getNestedString("art", "Video.protocol", "sixel") == "kitty")
+                std::cout << "\033_Ga=d,d=A,q=2\033\\";
+            std::cout << "\033[2J";
+        }
+#endif
         CONSOLE_SCREEN_BUFFER_INFO csbi{};
         if (GetConsoleScreenBufferInfo(hOut, &csbi)) {
             int r = csbi.srWindow.Bottom - csbi.srWindow.Top + 1;

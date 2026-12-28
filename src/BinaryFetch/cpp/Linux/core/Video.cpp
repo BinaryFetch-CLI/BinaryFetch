@@ -4,6 +4,8 @@
 #include "core/posix_console.h"
 #include <cstdio>
 #include <algorithm>
+#include <sys/ioctl.h>
+#include <unistd.h>
 
 struct TerminalVideo::MFState {   // name comes from the shared header
     FILE* pipe = nullptr;
@@ -41,13 +43,15 @@ void TerminalVideo::close() {
     if (mf->pipe) { pclose(mf->pipe); mf->pipe = nullptr; }
 }
 
-bool TerminalVideo::openReader() {
+bool TerminalVideo::openReader(double startSec) {
     close();
     std::string vf = "fps=" + std::to_string(fps) + ",scale=" + std::to_string(outW) + ":" + std::to_string(outH);
     if (flipVertical) vf += ",vflip";
-    if (mf->fadeMs > 0) vf += ",fade=in:st=0:d=" + std::to_string(mf->fadeMs / 1000.0);
-    std::string cmd = "ffmpeg -nostdin -v quiet -i " + shellQuote(videoPath) +
-                      " -vf " + shellQuote(vf) + " -f rawvideo -pix_fmt rgba -";
+    if (mf->fadeMs > 0 && startSec <= 0.0) vf += ",fade=in:st=0:d=" + std::to_string(mf->fadeMs / 1000.0);
+    std::string cmd = "ffmpeg -nostdin -v quiet ";
+    if (startSec > 0.0) cmd += "-ss " + std::to_string(startSec) + " ";
+    cmd += "-i " + shellQuote(videoPath) +
+           " -vf " + shellQuote(vf) + " -f rawvideo -pix_fmt rgba -";
     mf->pipe = popen(cmd.c_str(), "r");
     return mf->pipe != nullptr;
 }
@@ -66,21 +70,57 @@ bool TerminalVideo::load(const std::string& path, int sizePercent) {
     if (got < 2 || w <= 0 || h <= 0) return false;
     if (got == 4 && num > 0 && den > 0) fps = std::min(fps, std::max(1, (num + den / 2) / den));
 
-    int pct = sizePercent > 0 ? sizePercent : 100;
-    outW = std::max(1, w * pct / 100);
-    outH = std::max(1, h * pct / 100);
-    int cellW, cellH;
-    terminalCellSize(cellWidthPx, cellHeightPx, cellW, cellH);
-    fitToCells(encodeOpts.protocol, cellW, cellH, outW, outH, colSpan, rowSpan);
+    srcW = w;
+    srcH = h;
+    sizePct = sizePercent > 0 ? sizePercent : 100;
+    framesRead = 0;
+    outW = std::max(1, srcW * sizePct / 100);
+    outH = std::max(1, srcH * sizePct / 100);
+    terminalCellSize(cellWidthPx, cellHeightPx, cellNowW, cellNowH);
+    fitToCells(encodeOpts.protocol, cellNowW, cellNowH, outW, outH, colSpan, rowSpan);
     rgba.resize((size_t)outW * outH * 4);
+    winsize ws{};   // baseline for zoom detection, measured the same way as the check
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_col && ws.ws_row) {
+        cellNowW = ws.ws_xpixel / ws.ws_col;
+        cellNowH = ws.ws_ypixel / ws.ws_row;
+    }
+    baseCellH = cellNowH;
     return loaded = openReader();
 }
 
 bool TerminalVideo::nextFrame(std::string& out) {
     if (!mf->pipe) return false;
     if (fread(rgba.data(), 1, rgba.size(), mf->pipe) != rgba.size()) return false;
+    ++framesRead;
     out.clear();
     return encodePixels(rgba.data(), outW, outH, encodeOpts, out);
 }
 
-bool TerminalVideo::restart() { return loaded && openReader(); }
+bool TerminalVideo::restart() {
+    framesRead = 0;
+    return loaded && openReader();
+}
+
+bool TerminalVideo::refitIfZoomed() {
+    winsize ws{};
+    if (!loaded || ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) != 0) return false;
+    if (!ws.ws_col || !ws.ws_row || !ws.ws_xpixel || !ws.ws_ypixel) return false;
+
+    int cw = ws.ws_xpixel / ws.ws_col;
+    int ch = ws.ws_ypixel / ws.ws_row;
+    if (cw <= 0 || ch <= 0 || (cw == cellNowW && ch == cellNowH)) return false;
+    cellNowW = cw;
+    cellNowH = ch;
+
+    // one factor for both sides, so the aspect ratio stays the same
+    double zoom = baseCellH > 0 ? (double)ch / baseCellH : 1.0;
+    outW = std::max(1, (int)(srcW * sizePct / 100.0 * zoom + 0.5));
+    outH = std::max(1, (int)(srcH * sizePct / 100.0 * zoom + 0.5));
+    fitToCells(encodeOpts.protocol, cw, ch, outW, outH, colSpan, rowSpan);
+    rgba.resize((size_t)outW * outH * 4);
+
+    // resume from the frame on screen
+    if (framesRead > 0) --framesRead;
+    loaded = openReader((double)framesRead / fps);
+    return loaded;
+}
