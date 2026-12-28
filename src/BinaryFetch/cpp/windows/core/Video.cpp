@@ -192,7 +192,7 @@ void TerminalVideo::close() {
     mf->reader.Reset();
 }
 
-bool TerminalVideo::openReader() {
+bool TerminalVideo::openReader(double) {
     mf->reader.Reset();
 
     int n = MultiByteToWideChar(CP_UTF8, 0, videoPath.c_str(), -1, nullptr, 0);
