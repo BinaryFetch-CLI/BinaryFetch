@@ -1,0 +1,7 @@
+BinaryFetch includes unmodified ffmpeg and ffprobe programs from FFmpeg 9.1
+(https://ffmpeg.org), licensed under the GNU LGPL v2.1 or later.
+They are separate programs and are not covered by BinaryFetch's MPL-2.0.
+Copyright (c) the FFmpeg developers. See LICENSES/.
+
+Source: ffmpeg-9.1.tar.xz, published with each BinaryFetch release.
+Build:  ./configure --disable-everything --disable-autodetect --enable-pthreads --enable-small --disable-doc --disable-debug --disable-network --disable-devices --disable-ffplay --enable-protocol=file,pipe --enable-demuxer=mov,matroska,gif,avi --enable-decoder=h264,hevc,vp8,vp9,mpeg4,mjpeg,gif --enable-parser=h264,hevc,vp8,vp9,mpeg4video,mjpeg --enable-encoder=rawvideo --enable-muxer=rawvideo --enable-filter=scale,fps,format,crop,pad,transpose,hflip,vflip,fade && make
