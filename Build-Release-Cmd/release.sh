@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds, packages and publishes a BinaryFetch release from Linux.
-# Usage: ./Build-Release-Cmd/release.sh [version]
+# Usage: ./Build-Release-Cmd/release.sh [version] [normal|ffmpeg|both]
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.."
 SRC="$PWD"
@@ -9,7 +9,7 @@ die()  { echo "Error: $*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
 # ---------- 1. Checks ----------
-for t in git gh cmake tar sha256sum; do have "$t" || die "$t is not installed"; done
+for t in git gh cmake tar sha256sum curl xz make gcc; do have "$t" || die "$t is not installed"; done
 gh auth status >/dev/null 2>&1 || die "Sign in first: gh auth login"
 git diff --quiet HEAD || die "Commit and push your changes first."
 git fetch -q
@@ -24,6 +24,15 @@ VER="${1:-}"
 [ -n "$VER" ] || read -rp "Version (example 1.0.0): " VER
 VER="${VER#[vV]}"
 [[ "$VER" =~ ^[0-9]+(\.[0-9]+)*$ ]] || die "Use numbers and dots only, e.g. 1.0.0"
+
+VARIANT="${2:-}"
+if [ -z "$VARIANT" ]; then
+    echo "Which Linux builds?  1) normal only  2) ffmpeg only  3) both"
+    read -rp "Choice [1-3]: " c
+    case "$c" in 1) VARIANT=normal ;; 2) VARIANT=ffmpeg ;; 3) VARIANT=both ;; *) die "Pick 1, 2 or 3" ;; esac
+fi
+VARIANT="${VARIANT,,}"
+[[ "$VARIANT" =~ ^(normal|ffmpeg|both)$ ]] || die "Build type must be normal, ffmpeg or both"
 
 # ---------- 3. Media for the release notes (optional) ----------
 MEDIA=()
@@ -44,83 +53,23 @@ while read -erp "Media path: " p && [ -n "$p" ]; do
     esac
 done
 
-# ---------- 4. Build ----------
+# ---------- 4. Build and package ----------
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-rm -rf "$OUT"; mkdir -p "$OUT" "$TMP/media"
+WORK="$TMP/work"
+rm -rf "$OUT"; mkdir -p "$OUT" "$TMP/media" "$WORK"
+HELPER="$SRC/Build-Release-Cmd/linux-release.sh"
+bash "$HELPER" build "$VER" "$VARIANT" "$OUT"
 
-cmake -S "$SRC" -B "$TMP/build" -DCMAKE_BUILD_TYPE=Release
-cmake --build "$TMP/build" --parallel "$(nproc)"
-cp "$TMP/build/bin/Release/BinaryFetch" "$TMP/binaryfetch"
-cp "$LICENSE" "$TMP/license.txt"
-CPU="$(uname -m)"
-
-# ---------- 5. Packages ----------
-tar -czf "$OUT/BinaryFetch-$VER-linux-$CPU.tar.gz" -C "$TMP" binaryfetch license.txt
-
-if have dpkg-deb; then
-    DEB="$(dpkg --print-architecture)"
-    install -Dm755 "$TMP/binaryfetch" "$TMP/deb/usr/bin/binaryfetch"
-    install -Dm644 "$TMP/license.txt" "$TMP/deb/usr/share/doc/binaryfetch/copyright"
-    mkdir -p "$TMP/deb/DEBIAN"
-    DEPS="libc6, libstdc++6"
-    if have objdump; then   # record the oldest glibc that can run it
-        G="$(objdump -T "$TMP/binaryfetch" | grep -o 'GLIBC_[0-9][0-9.]*' | sed 's/GLIBC_//' | sort -Vu | tail -1)"
-        [ -z "$G" ] || DEPS="libc6 (>= $G), libstdc++6"
-    fi
-    printf '%s\n' "Package: binaryfetch" "Version: $VER" "Architecture: $DEB" \
-        "Maintainer: BinaryFetch maintainers" "Depends: $DEPS" \
-        "Description: System information and hardware monitoring tool" > "$TMP/deb/DEBIAN/control"
-    dpkg-deb --root-owner-group --build "$TMP/deb" "$OUT/binaryfetch_${VER}_$DEB.deb"
-else
-    echo "Skipped .deb (dpkg-deb not found)"
+# ---------- 5. What is already on this release ----------
+EXISTS=0
+if gh release view "v$VER" >/dev/null 2>&1; then
+    EXISTS=1
+    gh release view "v$VER" --json assets -q '.assets[].name' > "$WORK/existing.txt"
+    gh release view "v$VER" --json body -q .body > "$WORK/old.md"
+    gh release download "v$VER" -p SHA256SUMS-linux.txt -O "$WORK/old-sums.txt" >/dev/null 2>&1 || true
 fi
-
-if have makepkg && [ "$(id -u)" -ne 0 ]; then
-    mkdir "$TMP/arch"
-    cp "$TMP/binaryfetch" "$TMP/license.txt" "$TMP/arch/"
-    cat > "$TMP/arch/PKGBUILD" <<PKG
-pkgname=binaryfetch
-pkgver=$VER
-pkgrel=1
-pkgdesc="System information and hardware monitoring tool"
-arch=('$CPU')
-license=('custom')
-depends=('glibc' 'gcc-libs')
-optdepends=('ffmpeg: video support')
-options=('!strip' '!debug')
-package() {
-    install -Dm755 "\$startdir/binaryfetch" "\$pkgdir/usr/bin/binaryfetch"
-    install -Dm644 "\$startdir/license.txt" "\$pkgdir/usr/share/licenses/binaryfetch/license.txt"
-}
-PKG
-    (cd "$TMP/arch" && PKGDEST="$OUT" PKGEXT=.pkg.tar.zst makepkg -f --nodeps)
-else
-    echo "Skipped Arch package (needs makepkg and a normal user)"
-fi
-
-if have rpmbuild; then
-    cat > "$TMP/binaryfetch.spec" <<SPEC
-Name: binaryfetch
-Version: $VER
-Release: 1
-Summary: System information and hardware monitoring tool
-License: See license.txt
-%description
-System information and hardware monitoring tool.
-%install
-install -Dm755 $TMP/binaryfetch %{buildroot}/usr/bin/binaryfetch
-%files
-/usr/bin/binaryfetch
-SPEC
-    rpmbuild -bb "$TMP/binaryfetch.spec" --define "_topdir $TMP/rpm" \
-        --define "debug_package %{nil}" --define "__strip /bin/true"
-    cp "$TMP"/rpm/RPMS/*/*.rpm "$OUT/"
-else
-    echo "Skipped .rpm (rpmbuild not found)"
-fi
-
-(cd "$OUT" && sha256sum -- * > "$TMP/sums" && mv "$TMP/sums" SHA256SUMS-linux.txt)
+bash "$HELPER" sums "$OUT" SHA256SUMS-linux.txt "$WORK"
 
 # ---------- 6. Windows files: only if Windows is reachable (WSL) ----------
 WIN=()
@@ -140,8 +89,6 @@ REPO_URL="$(gh repo view --json url -q .url)"
 [ -n "$REPO_URL" ] || die "Could not read the repository address."
 URL="$REPO_URL/releases/download/v$VER"
 NOTES="$TMP/release-notes.md"
-block() { printf '### %s\n```bash\n' "$1"; shift; printf '%s\n' "$@"; printf '```\n\n'; }
-
 # Copies media under safe names (GitHub renames files with spaces) and prints markdown
 media_notes() {
     local i=0 item type path ext name
@@ -164,22 +111,12 @@ media_notes() {
     done
 }
 
-{
-    media_notes
-    printf '## Install\n\n'
-    for f in ${WIN[@]+"${WIN[@]}"}; do
-        [[ "$f" == *.exe ]] && printf '### Windows\nDownload and run `%s`.\n\n' "${f##*/}"
-    done
-    for f in "$OUT"/*.deb; do [ -f "$f" ] && n="${f##*/}" && block "Ubuntu, Debian, Mint" "wget $URL/$n" "sudo apt install ./$n"; done
-    for f in "$OUT"/*.zst; do [ -f "$f" ] && n="${f##*/}" && block "Arch, CachyOS, Manjaro" "curl -LO $URL/$n" "sudo pacman -U ./$n"; done
-    for f in "$OUT"/*.rpm; do [ -f "$f" ] && block "Fedora" "sudo dnf install $URL/${f##*/}"; done
-    n="BinaryFetch-$VER-linux-$CPU.tar.gz"
-    block "Other distros (portable)" "wget $URL/$n" "tar -xzf $n" "./binaryfetch"
-    if [ -f "$SRC/flake.nix" ]; then
-        block "NixOS" "nix --extra-experimental-features \"nix-command flakes\" profile install github:${REPO_URL#https://github.com/}/v$VER"
-    fi
-    printf 'After installing with a package, run `binaryfetch`.\n'
-} > "$NOTES"
+if [ "${#MEDIA[@]}" -gt 0 ]; then
+    { echo '<!-- preview:start -->'; media_notes; echo '<!-- preview:end -->'; } > "$WORK/preview.md"
+fi
+# Windows files from this run are listed in the notes too
+for f in ${WIN[@]+"${WIN[@]}"}; do echo "${f##*/}" >> "$WORK/existing.txt"; done
+bash "$HELPER" notes "$VER" "$REPO_URL" "$OUT" "$WORK" "$NOTES"
 
 # ---------- 8. Publish ----------
 FILES=("$OUT"/*)
@@ -188,13 +125,16 @@ for f in ${WIN[@]+"${WIN[@]}"} "$TMP"/media/*; do [ -f "$f" ] && FILES+=("$f"); 
 echo
 echo "Files for v$VER:"
 printf '  %s\n' "${FILES[@]##*/}"
+echo
+echo "================ RELEASE NOTES ================"
+cat "$NOTES"
+echo "==============================================="
 read -rp "Publish now? [y/N] " ok
 [[ "$ok" =~ ^[Yy]$ ]] || { echo "Cancelled. Packages are in $OUT"; exit 0; }
 
-if gh release view "v$VER" >/dev/null 2>&1; then
+if [ "$EXISTS" = 1 ]; then
     gh release upload "v$VER" "${FILES[@]}" --clobber
-    read -rp "Release exists. Replace its notes? [y/N] " ok
-    if [[ "$ok" =~ ^[Yy]$ ]]; then gh release edit "v$VER" --notes-file "$NOTES"; fi
+    gh release edit "v$VER" --notes-file "$NOTES"
 else
     gh release create "v$VER" "${FILES[@]}" --target "$(git rev-parse HEAD)" \
         --title "BinaryFetch $VER" --notes-file "$NOTES" --generate-notes

@@ -95,3 +95,5 @@ BinaryFetch-*-portable.zip
 
 
 .drawio-chrome/
+
+src/BinaryFetch/dependencies/Linux/ffmpeg/

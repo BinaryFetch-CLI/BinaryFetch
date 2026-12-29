@@ -1,8 +1,10 @@
-// Video.cpp — Linux implementation. Decodes through the ffmpeg command
-// (runtime dependency only: sudo apt install ffmpeg).
+// Video.cpp — Linux implementation. Decodes through ffmpeg/ffprobe:
+// the copies built into binaryfetch, otherwise the ones on PATH.
 #include "core/Video.h"
 #include "core/posix_console.h"
 #include <cstdio>
+#include <cstdlib>
+#include <initializer_list>
 #include <algorithm>
 #include <sys/ioctl.h>
 #include <unistd.h>
@@ -16,6 +18,22 @@ static std::string shellQuote(const std::string& s) {
     std::string q = "'";
     for (char c : s) { if (c == '\'') q += "'\\''"; else q += c; }
     return q + "'";
+}
+
+std::string bundledTool(const std::string& name);   // bundled_ffmpeg.cpp
+
+// Command for "ffmpeg" or "ffprobe", ready to put in a shell line.
+static std::string toolCommand(const char* name) {
+    const std::string path = bundledTool(name);
+    return path.empty() ? std::string(name) : shellQuote(path);   // else use PATH
+}
+
+bool ffmpegAvailable() {
+    for (const char* name : {"ffmpeg", "ffprobe"}) {
+        const std::string check = "command -v " + std::string(name) + " >/dev/null 2>&1";
+        if (bundledTool(name).empty() && std::system(check.c_str()) != 0) return false;
+    }
+    return true;
 }
 
 TerminalVideo::TerminalVideo()
@@ -48,7 +66,7 @@ bool TerminalVideo::openReader(double startSec) {
     std::string vf = "fps=" + std::to_string(fps) + ",scale=" + std::to_string(outW) + ":" + std::to_string(outH);
     if (flipVertical) vf += ",vflip";
     if (mf->fadeMs > 0 && startSec <= 0.0) vf += ",fade=in:st=0:d=" + std::to_string(mf->fadeMs / 1000.0);
-    std::string cmd = "ffmpeg -nostdin -v quiet ";
+    std::string cmd = toolCommand("ffmpeg") + " -nostdin -v quiet ";
     if (startSec > 0.0) cmd += "-ss " + std::to_string(startSec) + " ";
     cmd += "-i " + shellQuote(videoPath) +
            " -vf " + shellQuote(vf) + " -f rawvideo -pix_fmt rgba -";
@@ -60,7 +78,7 @@ bool TerminalVideo::load(const std::string& path, int sizePercent) {
     loaded = false;
     videoPath = expandHome(path);
 
-    std::string probe = "ffprobe -v error -select_streams v:0 -show_entries "
+    std::string probe = toolCommand("ffprobe") + " -v error -select_streams v:0 -show_entries "
                         "stream=width,height,avg_frame_rate -of csv=p=0 " + shellQuote(videoPath) + " 2>/dev/null";
     FILE* p = popen(probe.c_str(), "r");
     if (!p) return false;

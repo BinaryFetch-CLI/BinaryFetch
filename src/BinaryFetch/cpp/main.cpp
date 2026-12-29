@@ -27,8 +27,10 @@
 #include "core/config_management.h"
 #include "Image.h"  
 #include "Gif.h"
-#include "Video.h"
-
+#include "Video.h"#include "Video.h"
+#ifndef _WIN32
+bool ffmpegAvailable();   // Linux/core/Video.cpp
+#endif
 
 // ------------------ Full System Info Modules ------------------
 #include "OSInfo.h"             // OS name, version, build info
@@ -806,7 +808,12 @@ int main(){
         if (ok) {
             mode = ArtMode::VIDEO;
         } else {
-            cout << "Warning: video could not be loaded. Falling back.\n";
+#ifndef _WIN32
+            if (!ffmpegAvailable())
+                cout << "FFmpeg not found. Install FFmpeg or download the BinaryFetch FFmpeg release.\n";
+            else
+#endif
+                cout << "Warning: video could not be loaded. Falling back.\n";
         }
     }
     bool imageEnabled = config.getNestedBool("art", "Image.enabled", false);

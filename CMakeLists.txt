@@ -125,3 +125,12 @@ endif()
 
 # Short summary shown while configuring
 message(STATUS "BinaryFetch ${PROJECT_VERSION} for ${CMAKE_SYSTEM_NAME} (${CMAKE_CXX_COMPILER_ID})")
+if(NOT WIN32)
+    option(BF_BUNDLE_FFMPEG "Embed ffmpeg and ffprobe" ON)
+    if(BF_BUNDLE_FFMPEG)
+        include("${ROOT}/CMake/BundleFFmpeg.cmake")
+    else()
+        # Stub bundledTool() returns "", so the system FFmpeg is used
+        target_sources(BinaryFetch PRIVATE "${CPP}/Linux/core/bundled_ffmpeg.cpp")
+    endif()
+endif()
